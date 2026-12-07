@@ -1,0 +1,371 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: markets
+    description: Public market and security research
+  - name: assistant
+    description: AI research grounded in retrieved market data
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /market/overview:
+    get:
+      operationId: getMarketOverview
+      tags: [markets]
+      summary: Get major indices and market movers
+      responses:
+        "200":
+          description: Market overview with provider freshness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketOverview"
+        "502":
+          description: Market data provider unavailable
+  /stocks/search:
+    get:
+      operationId: searchStocks
+      tags: [markets]
+      summary: Search supported stocks and funds
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+      responses:
+        "200":
+          description: Matching symbols
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockSearchResult"
+        "400":
+          description: Invalid search query
+  /stocks/quotes:
+    get:
+      operationId: getStockQuotes
+      tags: [markets]
+      summary: Get quotes for up to twelve symbols
+      parameters:
+        - name: symbols
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 240
+      responses:
+        "200":
+          description: Quotes that the provider returned
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketQuote"
+        "400":
+          description: Invalid symbols
+  /stocks/{symbol}/history/{range}:
+    get:
+      operationId: getStockAnalysis
+      tags: [markets]
+      summary: Get a stock or ETF quote and historical prices
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z.^=-]{1,16}$"
+        - name: range
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [1d, 5d, 1mo, 6mo, 1y, 5y]
+      responses:
+        "200":
+          description: Quote and historical prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockAnalysis"
+        "404":
+          description: Symbol not found
+        "502":
+          description: Market data provider unavailable
+  /stocks/{symbol}/financials:
+    get:
+      operationId: getStockFinancials
+      tags: [markets]
+      summary: Get available SEC-reported company facts
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[A-Za-z.-]{1,12}$"
+      responses:
+        "200":
+          description: Available reported facts and source metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockFinancials"
+        "404":
+          description: No SEC company facts were found
+        "502":
+          description: SEC data provider unavailable
+  /assistant/chat:
+    post:
+      operationId: chatWithResearchAssistant
+      tags: [assistant]
+      summary: Ask a research question grounded in retrieved data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantChatInput"
+      responses:
+        "200":
+          description: Research response and source references
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatResponse"
+        "400":
+          description: Invalid message
+        "503":
+          description: AI integration is not configured
+        "502":
+          description: AI provider unavailable
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    DataSource:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+        asOf:
+          type: ["string", "null"]
+      required: [name, url, asOf]
+    MarketQuote:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: ["number", "null"]
+        change:
+          type: ["number", "null"]
+        changePercent:
+          type: ["number", "null"]
+        currency:
+          type: ["string", "null"]
+        exchange:
+          type: ["string", "null"]
+        quoteType:
+          type: ["string", "null"]
+        marketState:
+          type: ["string", "null"]
+        asOf:
+          type: ["string", "null"]
+        source:
+          $ref: "#/components/schemas/DataSource"
+      required:
+        - symbol
+        - name
+        - price
+        - change
+        - changePercent
+        - currency
+        - exchange
+        - quoteType
+        - marketState
+        - asOf
+        - source
+    MarketOverview:
+      type: object
+      properties:
+        indices:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketQuote"
+        movers:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketQuote"
+        news:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketNewsItem"
+        asOf:
+          type: string
+        freshness:
+          type: string
+        coverage:
+          type: string
+      required: [indices, movers, news, asOf, freshness, coverage]
+    MarketNewsItem:
+      type: object
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+        publisher:
+          type: ["string", "null"]
+        publishedAt:
+          type: ["string", "null"]
+      required: [title, url, publisher, publishedAt]
+    StockSearchResult:
+      type: object
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        exchange:
+          type: ["string", "null"]
+        quoteType:
+          type: ["string", "null"]
+      required: [symbol, name, exchange, quoteType]
+    PricePoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+        close:
+          type: number
+      required: [timestamp, close]
+    StockAnalysis:
+      type: object
+      properties:
+        quote:
+          $ref: "#/components/schemas/MarketQuote"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricePoint"
+        news:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketNewsItem"
+        range:
+          type: string
+        source:
+          $ref: "#/components/schemas/DataSource"
+        disclaimer:
+          type: string
+      required: [quote, history, news, range, source, disclaimer]
+    FinancialFact:
+      type: object
+      properties:
+        label:
+          type: string
+        value:
+          type: ["number", "null"]
+        unit:
+          type: ["string", "null"]
+        period:
+          type: ["string", "null"]
+        filed:
+          type: ["string", "null"]
+      required: [label, value, unit, period, filed]
+    StockFinancials:
+      type: object
+      properties:
+        symbol:
+          type: string
+        companyName:
+          type: ["string", "null"]
+        facts:
+          type: array
+          items:
+            $ref: "#/components/schemas/FinancialFact"
+        source:
+          $ref: "#/components/schemas/DataSource"
+        notice:
+          type: string
+      required: [symbol, companyName, facts, source, notice]
+    AssistantMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          maxLength: 4000
+      required: [role, content]
+    AssistantChatInput:
+      type: object
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/AssistantMessage"
+        symbol:
+          type: ["string", "null"]
+          maxLength: 16
+      required: [messages]
+    AssistantSource:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required: [name, url]
+    AssistantChatResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        model:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssistantSource"
+      required: [answer, model, sources]
+

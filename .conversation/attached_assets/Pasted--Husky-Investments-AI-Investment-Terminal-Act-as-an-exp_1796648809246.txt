@@ -1,0 +1,120 @@
+# Husky Investments — AI Investment Terminal
+
+Act as an experienced full-stack developer, financial technology specialist, and UI/UX designer. Build a functional AI-powered investment research website called **Husky Investments**, inspired by Bloomberg Terminal with a modern, intuitive, and minimalist interface.
+
+## 1. Design and user experience
+
+- Professional, minimalist financial dashboard.
+- Smooth, rounded corners instead of sharp edges.
+- Smooth animations, transitions, and hover effects.
+- Dark and white modes with a toggle.
+- Navy blue, emerald green, white, and neutral colors.
+- Collapsible navigation sidebar.
+- Responsive desktop and mobile design.
+- Interactive financial charts and readable tables.
+- Global search bar with autocomplete for company names, tickers, and indices.
+
+## 2. Market coverage
+
+- US stock market.
+- ETFs.
+- Major US market indices.
+
+## 3. Website sections
+
+- Market Overview
+- Company Analysis
+- Stock Screener
+- Company Comparison
+- Watchlist
+- Saved Analyses
+- AI Investment Assistant
+- Settings
+
+The homepage should display major indices, market performance, trending companies, financial news, and the user's watchlist where data is available.
+
+## 4. Company analysis
+
+Display the following information where available:
+
+- Stock prices and interactive historical charts.
+- Income statement, balance sheet, and cash flow statement.
+- Financial ratios, including P/E, forward P/E, PEG, ROE, ROA, debt-to-equity, EPS, profit margins, and revenue growth.
+- Analyst expectations and price targets.
+- Earnings reports and upcoming earnings dates.
+- Revenue breakdown by segment.
+- Company news.
+- Dividend and share buyback history.
+- Institutional ownership.
+
+Support annual, quarterly, and TTM financial data where available. Display relevant fund information for ETFs.
+
+## 5. Financial tools
+
+**Stock Screener:** Filter and sort companies by sector, market capitalization, valuation ratios, growth, profitability, debt, historical returns, and dividend yield.
+
+**Company Comparison:** Compare multiple companies using financial data, ratios, performance, charts, and tables.
+
+## 6. AI Investment Assistant
+
+Integrate OpenRouter to build a conversational AI assistant connected directly to the website's financial data.
+
+The assistant should:
+
+- Search and retrieve specific financial information.
+- Understand which company the user is viewing.
+- Analyze and compare companies.
+- Analyze financial statements and earnings reports.
+- Explain stock price movements using available news.
+- Generate valuation reports, charts, and tables.
+- Provide sources and references.
+- Suggest investment research opportunities.
+- Understand follow-up questions.
+- Support text and voice interaction where browser capabilities allow.
+
+Example requests:
+
+- "Compare Micron, SanDisk, and Western Digital."
+- "Show Apple's revenue growth over the last five years."
+- "Find semiconductor companies with a PEG below 1.5."
+- "Why did Nvidia fall today?"
+- "Generate a valuation report for Microsoft."
+
+## 7. APIs and data sources
+
+Use the following free data sources:
+
+**SEC EDGAR — Financial statements and company filings**
+
+- [https://www.sec.gov/search-filings/edgar-application-programming-interfaces](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+- [https://data.sec.gov/](https://data.sec.gov/)
+- No API key required.
+
+**Yahoo Finance / yfinance — Stock prices, historical data, ETFs, financial ratios, analyst estimates, and news**
+
+- [https://github.com/ranaroussi/yfinance](https://github.com/ranaroussi/yfinance)
+- No API key required. Use where access and usage permissions allow.
+
+**FRED — Market indices and economic data**
+
+- [https://fred.stlouisfed.org/](https://fred.stlouisfed.org/)
+- Use public CSV downloads that do not require API keys, where permitted.
+
+**OpenRouter — AI assistant**
+
+- [https://openrouter.ai/docs](https://openrouter.ai/docs)
+- Endpoint: [https://openrouter.ai/api/v1/chat/completions](https://openrouter.ai/api/v1/chat/completions)
+- Use an available free model that supports the required capabilities.
+- Store the API key securely in Replit Secrets as `OPENROUTER_API_KEY`.
+
+Test these data sources and choose suitable free alternatives if necessary. Additional APIs must not require payment or API keys.
+
+Never fabricate financial data. Display N/A when information is unavailable, and distinguish real-time, delayed, and historical data.
+
+## 8. Error handling and performance
+
+- Friendly error messages for failed requests.
+- HTTP 429 rate-limit handling.
+- Missing data handling.
+- Loading spinners and skeleton animations.
+- Efficient loading and search performance.

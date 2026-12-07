@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Husky Investments"
+description = "A responsive US-market research terminal for company analysis, screeners, comparisons, and source-attributed financial research."
+version = "1.0.0"
+id = "artifacts/husky-investments"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25968
+
+[services.development]
+run = "pnpm --filter @workspace/husky-investments run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/husky-investments", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/husky-investments/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25968"
+BASE_PATH = "/"

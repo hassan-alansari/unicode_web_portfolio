@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "601lDUMJaV9gxBJeadxOu"
+uri = "file://Husky-Investments-Refined-Build-Prompt.md"
+type = "text"
+title = "Husky Investments — Refined Build Prompt"
+description = "A cleaner, staged app brief with realistic data-source expectations, financial-data safeguards, and acceptance checks."
+logical_id = "0e13dfd8-dd73-4ded-b1bc-bc52b312ebec"
+content_hash = "sha256:f8071d005e0c5386dc626f882662c3665749167eb45ef080acf8845e965cd63f"
+size = 8670
+mtime_ms = 1796648927886
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/conversation:75865111-8894-46f1-a5be-72eb61d2749e/0e13dfd8-dd73-4ded-b1bc-bc52b312ebec/121e8593-fb98-43eb-94d1-3ce39ab6ee2f"
+storage_version_token = "1796648934556978"
+content_type = "text/markdown"
