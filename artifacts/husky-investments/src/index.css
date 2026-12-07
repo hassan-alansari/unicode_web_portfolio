@@ -562,6 +562,11 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .filter-row label { color: hsl(var(--muted-foreground)); display: flex; align-items: center; gap: 8px; font-size: 10px; }
 .filter-row select { border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); padding: 7px 25px 7px 9px; border-radius: 7px; font-size: 10px; }
 .scope-note { display: flex; align-items: center; gap: 6px; margin-left: auto; color: hsl(var(--primary)); font-size: 9px; }
+.security-search-picker { position: relative; width: 100%; max-width: 560px; flex: 1 1 360px; }
+.picker-input:focus-within { border-color: hsl(var(--primary) / .65); box-shadow: 0 0 0 3px hsl(var(--primary) / .08); }
+.picker-input input { font-size: 11px; }
+.picker-popover { top: 72px; width: min(520px, 100%); }
+.picker-notice { color: hsl(var(--primary)); font-size: 9px; margin: 8px 0 0; }
 .screen-results { padding: 19px; }
 .table-headline { align-items: center; margin-bottom: 14px; }
 .table-headline h3 { margin-top: 5px; }
@@ -634,6 +639,7 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .chat-message.user { margin-left: auto; }
 .message-role { color: hsl(var(--muted-foreground)); font: 500 9px var(--app-font-mono); margin: 0 0 5px 2px; }
 .chat-message p { background: hsl(var(--muted) / .78); border-radius: 4px 12px 12px 12px; padding: 11px 13px; margin: 0; font-size: 11px; line-height: 1.65; white-space: pre-wrap; }
+.chat-message.chat-error p { border-left: 2px solid hsl(var(--destructive)); }
 .chat-message.user p { color: hsl(var(--primary-foreground)); background: hsl(var(--sidebar)); border-radius: 12px 4px 12px 12px; }
 .model-tag, .no-sources { display: block; color: hsl(var(--muted-foreground)); margin: 7px 2px 0; font-size: 8px; }
 .source-links { margin: 9px 2px 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -738,6 +744,7 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
   .screen-results, .compare-table-card, .watch-card { padding: 14px; }
   .compare-controls { align-items: stretch; }
   .compare-controls > p { max-width: none; }
+  .compare-controls .security-search-picker { flex-basis: 100%; max-width: none; }
   .watch-row { flex-wrap: wrap; padding: 10px 0; gap: 8px; }
   .watch-security { flex: 1; }.watch-value { min-width: 85px; }
   .watch-source { flex: 1 0 calc(100% - 82px); margin-left: 41px; }

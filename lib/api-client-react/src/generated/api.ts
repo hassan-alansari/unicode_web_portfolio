@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AssistantChatError,
   AssistantChatInput,
   AssistantChatResponse,
   GetStockQuotesParams,
@@ -735,7 +736,7 @@ return customFetch<AssistantChatResponse>(getChatWithResearchAssistantUrl(),
 
 export const getChatWithResearchAssistantMutationKey = () => ['chatWithResearchAssistant'] as const;
 
-export const getChatWithResearchAssistantMutationOptions = <TError = ErrorType<void>,
+export const getChatWithResearchAssistantMutationOptions = <TError = ErrorType<void | AssistantChatError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chatWithResearchAssistant>>, TError,ChatWithResearchAssistantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof chatWithResearchAssistant>>, TError,ChatWithResearchAssistantMutationVariables, TContext> => {
 
@@ -764,13 +765,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ChatWithResearchAssistantMutationResult = NonNullable<Awaited<ReturnType<typeof chatWithResearchAssistant>>>
     export type ChatWithResearchAssistantMutationBody = BodyType<AssistantChatInput>
-    export type ChatWithResearchAssistantMutationError = ErrorType<void>
+    export type ChatWithResearchAssistantMutationError = ErrorType<void | AssistantChatError>
     export type ChatWithResearchAssistantMutationVariables = {data: BodyType<AssistantChatInput>}
 
     /**
  * @summary Ask a research question grounded in retrieved data
  */
-export const useChatWithResearchAssistant = <TError = ErrorType<void>,
+export const useChatWithResearchAssistant = <TError = ErrorType<void | AssistantChatError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chatWithResearchAssistant>>, TError,ChatWithResearchAssistantMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof chatWithResearchAssistant>>,

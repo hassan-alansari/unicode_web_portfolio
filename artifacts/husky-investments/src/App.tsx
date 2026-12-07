@@ -62,6 +62,22 @@ function PageTitle({ eyebrow, title, description, extra }: { eyebrow?: string; t
   return <div className="page-title"><div><div className="eyebrow">{eyebrow || 'HUSKY RESEARCH'}</div><h1>{title}</h1>{description && <p>{description}</p>}</div>{extra && <div className="title-extra">{extra}</div>}</div>;
 }
 
+function StockSearchResults({ items, isLoading, isError, onRetry, onSelect, idPrefix }: {
+  items: StockSearchResult[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onSelect: (item: StockSearchResult) => void;
+  idPrefix: string;
+}) {
+  if (isLoading) return <div className="search-message" role="status">Searching supported securities…</div>;
+  if (isError) return <div className="search-message">Search unavailable. <button onClick={onRetry}>Retry</button></div>;
+  if (!items.length) return <div className="search-message">No matches in the available security set.</div>;
+  return <>{items.slice(0, 8).map((item, index) => <button className="search-result" id={`${idPrefix}-option-${index}`} role="option" aria-selected="false" key={item.symbol} onClick={() => onSelect(item)}>
+    <span className="symbol-avatar">{item.symbol.slice(0, 2)}</span><span><b>{item.symbol}</b><small>{item.name}</small></span><em>{item.quoteType || 'Security'}</em><ArrowRight size={15} />
+  </button>)}</>;
+}
+
 function GlobalSearch({ onNavigate }: { onNavigate: (url: string) => void }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -70,18 +86,44 @@ function GlobalSearch({ onNavigate }: { onNavigate: (url: string) => void }) {
   const choose = (item: StockSearchResult) => { onNavigate(`/company/${encodeURIComponent(item.symbol)}`); setOpen(false); setQuery(''); };
   return <div className="global-search">
     <Search size={17} />
-    <input aria-label="Search securities" data-testid="input-global-search" placeholder="Search stocks and ETFs…" value={query}
+    <input aria-label="Search securities" data-testid="input-global-search" placeholder="Search stocks and ETFs…" value={query} maxLength={80} role="combobox" aria-expanded={open && !!query.trim()} aria-controls="global-search-options" aria-autocomplete="list"
       onFocus={() => setOpen(true)} onChange={e => { setQuery(e.target.value); setOpen(true); }}
-      onKeyDown={e => { if (e.key === 'Escape') setOpen(false); if (e.key === 'Enter' && results[0]) choose(results[0]); }} />
+      onKeyDown={e => { if (e.key === 'Escape') setOpen(false); if (e.key === 'ArrowDown' && results[0]) { e.preventDefault(); document.getElementById('global-search-option-0')?.focus(); } if (e.key === 'Enter' && results[0]) { e.preventDefault(); choose(results[0]); } }} />
     <kbd><Command size={12} /> K</kbd>
-    {open && query.trim() && <div className="search-popover">
-      {isLoading && <div className="search-message">Searching supported securities…</div>}
-      {isError && <div className="search-message">Search unavailable. <button onClick={() => refetch()}>Retry</button></div>}
-      {!isLoading && !isError && results.length === 0 && <div className="search-message">No matches in the available security set.</div>}
-      {results.slice(0, 8).map(item => <button className="search-result" key={item.symbol} onClick={() => choose(item)}>
-        <span className="symbol-avatar">{item.symbol.slice(0, 2)}</span><span><b>{item.symbol}</b><small>{item.name}</small></span><em>{item.quoteType || 'Security'}</em><ArrowRight size={15} />
-      </button>)}
+    {open && query.trim() && <div className="search-popover" id="global-search-options" role="listbox" aria-label="Search results">
+      <StockSearchResults items={results} isLoading={isLoading} isError={isError} onRetry={() => refetch()} onSelect={choose} idPrefix="global-search" />
       <button className="search-close" onClick={() => setOpen(false)} aria-label="Close search"><X size={14} /> Close</button>
+    </div>}
+  </div>;
+}
+
+function SecuritySearchPicker({ id, testId, label, placeholder, disabled, onSelect }: {
+  id: string;
+  testId: string;
+  label: string;
+  placeholder: string;
+  disabled?: boolean;
+  onSelect: (item: StockSearchResult) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedQuery(query.trim()), 220);
+    return () => window.clearTimeout(timeout);
+  }, [query]);
+  const search = useSearchStocks({ query: debouncedQuery }, { query: { enabled: debouncedQuery.length > 0, queryKey: getSearchStocksQueryKey({ query: debouncedQuery }) } });
+  const results = search.data || [];
+  const waiting = !!query.trim() && query.trim() !== debouncedQuery;
+  const choose = (item: StockSearchResult) => { onSelect(item); setQuery(''); setDebouncedQuery(''); setOpen(false); };
+  return <div className="security-search-picker">
+    <label className="field-label" htmlFor={id}>{label}</label>
+    <div className="inline-input picker-input"><Search size={16} /><input id={id} data-testid={testId} placeholder={placeholder} value={query} disabled={disabled} maxLength={80} role="combobox" aria-expanded={open && !!query.trim()} aria-controls={`${id}-options`} aria-autocomplete="list"
+      onFocus={() => setOpen(true)} onChange={e => { setQuery(e.target.value); setOpen(true); }}
+      onKeyDown={e => { if (e.key === 'Escape') setOpen(false); if (e.key === 'ArrowDown' && results[0] && !waiting) { e.preventDefault(); document.getElementById(`${id}-option-0`)?.focus(); } if (e.key === 'Enter' && results[0] && !waiting) { e.preventDefault(); choose(results[0]); } }} /></div>
+    {open && query.trim() && <div className="search-popover picker-popover" id={`${id}-options`} role="listbox" aria-label={`${label} results`}>
+      <StockSearchResults items={results} isLoading={waiting || search.isLoading} isError={search.isError} onRetry={() => search.refetch()} onSelect={choose} idPrefix={id} />
+      <button className="search-close" onClick={() => setOpen(false)} aria-label="Close search results"><X size={14} /> Close</button>
     </div>}
   </div>;
 }
@@ -308,13 +350,18 @@ function ComparePerformance({ symbol }: { symbol: string }) {
 }
 
 function ComparePage() {
-  const [input, setInput] = useState(''); const [symbols, setSymbols] = useState<string[]>([]);
+  const [symbols, setSymbols] = useState<string[]>([]); const [pickerNotice, setPickerNotice] = useState('');
   const normalized = symbols.slice(0, 6).join(',');
   const quotes = useGetStockQuotes({ symbols: normalized }, { query: { enabled: Boolean(normalized), queryKey: getGetStockQuotesQueryKey({ symbols: normalized }) } });
-  const add = (e: FormEvent) => { e.preventDefault(); const code = input.trim().toUpperCase(); if (code && !symbols.includes(code) && symbols.length < 6) setSymbols([...symbols, code]); setInput(''); };
+  const add = (item: StockSearchResult) => {
+    const code = item.symbol.toUpperCase();
+    if (symbols.includes(code)) { setPickerNotice(`${code} is already in this comparison.`); return; }
+    if (symbols.length >= 6) { setPickerNotice('This comparison already has six symbols.'); return; }
+    setSymbols(old => [...old, code]); setPickerNotice(`${code} added to comparison.`);
+  };
   return <div className="page-content"><PageTitle eyebrow="SIDE-BY-SIDE REVIEW" title="Compare securities" description="Compare only returned fields. Missing or non-comparable data stays clearly marked." />
-    <Card className="compare-controls"><form className="inline-add" onSubmit={add}><label className="field-label" htmlFor="compare-symbol">Add a symbol</label><div className="inline-input"><input id="compare-symbol" data-testid="input-compare-symbol" placeholder="e.g. MSFT" value={input} onChange={e => setInput(e.target.value)} maxLength={16} /><button className="button primary" type="submit" disabled={!input.trim() || symbols.length >= 6}><Plus size={16} />Add</button></div></form><p>Up to six symbols. A symbol is not confirmed until the quote service returns it.</p><div className="symbol-chips">{symbols.map(s => <span key={s}>{s}<button aria-label={`Remove ${s}`} onClick={() => setSymbols(symbols.filter(x => x !== s))}><X size={13} /></button></span>)}</div></Card>
-    {!symbols.length && <EmptyState icon={GitCompareArrows} title="Choose securities to compare" body="Enter symbols to request a bounded quote set. No values are fabricated when an instrument is unavailable." />}
+    <Card className="compare-controls"><SecuritySearchPicker id="compare-symbol" testId="input-compare-symbol" label="Search stocks and ETFs to compare" placeholder="Search by company name or ticker…" disabled={symbols.length >= 6} onSelect={add} /><p>Choose a result to add it. Up to six symbols can be compared.</p>{pickerNotice && <p className="picker-notice" role="status">{pickerNotice}</p>}<div className="symbol-chips">{symbols.map(s => <span key={s}>{s}<button aria-label={`Remove ${s}`} onClick={() => { setSymbols(old => old.filter(x => x !== s)); setPickerNotice(`${s} removed from comparison.`); }}><X size={13} /></button></span>)}</div></Card>
+    {!symbols.length && <EmptyState icon={GitCompareArrows} title="Choose securities to compare" body="Search by company name or ticker, then select a result. Only returned quotes and reported facts are compared." />}
     {!!symbols.length && quotes.isLoading && <LoadingBlock label="Loading comparison quotes" />}
     {!!symbols.length && quotes.isError && <ErrorBlock onRetry={() => quotes.refetch()} />}
     {!!symbols.length && quotes.data && <Card className="compare-table-card"><div className="table-headline"><div><span className="eyebrow">QUOTE COMPARISON</span><h3>Returned fields only</h3></div><span className="text-subtle">Best-effort · may be delayed</span></div><div className="table-scroll"><table className="compare-table"><thead><tr><th>Field</th>{symbols.map(s => <th key={s}>{quotes.data?.find(q => q.symbol.toUpperCase() === s)?.symbol || s}</th>)}</tr></thead><tbody>{[
@@ -334,12 +381,17 @@ function ComparePage() {
 }
 
 function WatchlistPage() {
-  const [symbols, setSymbols] = useState<string[]>(() => localRead('husky-watchlist', [])); const [input, setInput] = useState('');
+  const [symbols, setSymbols] = useState<string[]>(() => localRead('husky-watchlist', [])); const [pickerNotice, setPickerNotice] = useState('');
   useEffect(() => { localStorage.setItem('husky-watchlist', JSON.stringify(symbols)); }, [symbols]);
   const joined = symbols.join(','); const quotes = useGetStockQuotes({ symbols: joined }, { query: { enabled: !!joined, queryKey: getGetStockQuotesQueryKey({ symbols: joined }) } });
-  const add = (e: FormEvent) => { e.preventDefault(); const s = input.trim().toUpperCase(); if (s && !symbols.includes(s) && symbols.length < 12) setSymbols([...symbols, s]); setInput(''); };
+  const add = (item: StockSearchResult) => {
+    const code = item.symbol.toUpperCase();
+    if (symbols.includes(code)) { setPickerNotice(`${code} is already on your watchlist.`); return; }
+    if (symbols.length >= 12) { setPickerNotice('Your watchlist already has twelve symbols.'); return; }
+    setSymbols(old => [...old, code]); setPickerNotice(`${code} added to your watchlist.`);
+  };
   return <div className="page-content"><PageTitle eyebrow="BROWSER-LOCAL COLLECTION" title="Watchlist" description="A short list for ongoing research. Symbols are saved only in this browser." extra={<span className="local-badge"><Database size={14} />Browser-local</span>} />
-     <Card className="watch-add"><form onSubmit={add}><label className="field-label" htmlFor="watch-symbol">Add a symbol to follow</label><div className="inline-input"><input id="watch-symbol" data-testid="input-watch-symbol" placeholder="Enter ticker symbol" value={input} onChange={e => setInput(e.target.value)} maxLength={16} /><button className="button primary" type="submit" disabled={!input.trim() || symbols.length >= 12}><Plus size={16} />{symbols.length >= 12 ? 'List full' : 'Add symbol'}</button></div><p className="text-subtle">{symbols.length} of 12 symbols saved locally</p></form></Card>
+     <Card className="watch-add"><SecuritySearchPicker id="watch-symbol" testId="input-watch-symbol" label="Search stocks and ETFs to follow" placeholder="Search by company name or ticker…" disabled={symbols.length >= 12} onSelect={add} /><p className="text-subtle">{symbols.length} of 12 symbols saved locally. Choose a search result to add it.</p>{pickerNotice && <p className="picker-notice" role="status">{pickerNotice}</p>}</Card>
     {!symbols.length && <EmptyState icon={Star} title="Your list is clear" body="Add symbols you want to revisit. They stay on this device and are not synced to an account." />}
     {symbols.length > 0 && quotes.isLoading && <LoadingBlock label="Loading watchlist quotes" />}
     {symbols.length > 0 && quotes.isError && <ErrorBlock onRetry={() => quotes.refetch()} />}
@@ -356,24 +408,33 @@ function SavedPage() {
   </div>;
 }
 
-type ChatTurn = AssistantMessage & { id: string; model?: string; sources?: { name: string; url: string }[] };
+type ChatTurn = AssistantMessage & { id: string; model?: string; sources?: { name: string; url: string }[]; error?: boolean };
+function assistantErrorMessage(error: unknown) {
+  if (error && typeof error === 'object') {
+    const apiError = error as { status?: unknown; data?: unknown };
+    if (apiError.data && typeof apiError.data === 'object' && 'error' in apiError.data && typeof apiError.data.error === 'string') return apiError.data.error;
+    if (apiError.status === 429) return 'The AI provider is rate-limiting this model. Wait briefly, then try again.';
+    if (apiError.status === 402) return 'The AI provider reports insufficient project credits. Please contact the project owner.';
+  }
+  return 'The research assistant could not complete this response. Please try again.';
+}
 function AssistantPage() {
   const [messages, setMessages] = useState<ChatTurn[]>([]); const [draft, setDraft] = useState(''); const [symbol, setSymbol] = useState('');
   const chat = useChatWithResearchAssistant();
   const submit = (e?: FormEvent) => {
     e?.preventDefault(); const prompt = draft.trim(); if (!prompt || chat.isPending) return;
-    const history: AssistantMessage[] = [...messages, { role: 'user' as const, content: prompt }].slice(-12).map(m => ({ role: m.role, content: m.content }));
+    const history: AssistantMessage[] = [...messages.filter(m => !m.error), { role: 'user' as const, content: prompt }].slice(-12).map(m => ({ role: m.role, content: m.content }));
     const userTurn: ChatTurn = { id: `${Date.now()}-user`, role: 'user', content: prompt };
     setMessages(old => [...old, userTurn]); setDraft('');
     chat.mutate({ data: { messages: history, ...(symbol.trim() ? { symbol: symbol.trim().toUpperCase() } : {}) } }, {
       onSuccess: result => setMessages(old => [...old, { id: `${Date.now()}-assistant`, role: 'assistant', content: result.answer, model: result.model, sources: result.sources }]),
-      onError: () => setMessages(old => [...old, { id: `${Date.now()}-error`, role: 'assistant', content: 'The research assistant could not complete this response. Please try again.' }]),
+      onError: error => setMessages(old => [...old, { id: `${Date.now()}-error`, role: 'assistant', content: assistantErrorMessage(error), error: true }]),
     });
   };
   return <div className="page-content assistant-page"><PageTitle eyebrow="GROUNDED RESEARCH / NO PERSONALIZED ADVICE" title="Research assistant" description="Ask questions about market research. Responses may be incomplete; follow source links and verify primary data." />
     <div className="assistant-layout"><Card className="chat-panel"><div className="chat-topline"><span className="assistant-mark"><Sparkles size={17} /></span><div><b>Husky research assistant</b><small>Grounded responses · source links shown</small></div><span className="grounded-label"><i />Source aware</span></div>
       <div className="chat-body" aria-live="polite">{!messages.length && <div className="chat-welcome"><span className="welcome-glyph"><MessageSquareText size={24} /></span><h2>Start with a question.</h2><p>Explore available market context, reported financial facts, or how to interpret a data point. No buy/sell recommendations.</p><div className="prompt-suggestions">{['What should I verify before comparing two companies?', 'How should I read a reported financial fact?', 'What are the limits of delayed market quotes?'].map(text => <button key={text} onClick={() => setDraft(text)}>{text}<ArrowRight size={14} /></button>)}</div></div>}
-        {messages.map(m => <div className={`chat-message ${m.role}`} key={m.id}><div className="message-role">{m.role === 'user' ? 'You' : 'Husky research'}</div><p>{m.content}</p>{m.role === 'assistant' && <>{m.model && <div className="model-tag">Model · {m.model}</div>}{m.sources?.length ? <div className="source-links"><small>Sources returned</small>{m.sources.map((s, i) => <a key={`${s.url}-${i}`} href={s.url} target="_blank" rel="noreferrer"><ExternalLink size={13} />{s.name}</a>)}</div> : <small className="no-sources">No source links were returned for this response.</small>}</>}</div>)}
+        {messages.map(m => <div className={`chat-message ${m.role} ${m.error ? 'chat-error' : ''}`} key={m.id}><div className="message-role">{m.role === 'user' ? 'You' : 'Husky research'}</div><p>{m.content}</p>{m.role === 'assistant' && !m.error && <>{m.model && <div className="model-tag">Model · {m.model}</div>}{m.sources?.length ? <div className="source-links"><small>Sources returned</small>{m.sources.map((s, i) => <a key={`${s.url}-${i}`} href={s.url} target="_blank" rel="noreferrer"><ExternalLink size={13} />{s.name}</a>)}</div> : <small className="no-sources">No source links were returned for this response.</small>}</>}</div>)}
         {chat.isPending && <div className="chat-message assistant"><div className="message-role">Husky research</div><div className="typing-dots"><i /><i /><i /></div><small>Checking available research context…</small></div>}
       </div>
       <form className="chat-composer" onSubmit={submit}><div className="symbol-context"><label htmlFor="assistant-symbol">Optional symbol context</label><input id="assistant-symbol" aria-label="Optional symbol context" placeholder="None" value={symbol} onChange={e => setSymbol(e.target.value)} maxLength={16} /></div><div className="composer-box"><textarea aria-label="Ask a research question" data-testid="input-assistant-message" placeholder="Ask a research question…" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} /><button className="send-button" type="submit" disabled={!draft.trim() || chat.isPending} aria-label="Send message"><ArrowRight size={18} /></button></div><div className="composer-foot"><span>Enter to send · Shift + Enter for a new line</span><span>Not an adviser. Verify independently.</span></div></form>

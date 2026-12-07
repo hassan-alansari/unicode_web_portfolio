@@ -161,6 +161,18 @@ paths:
                 $ref: "#/components/schemas/AssistantChatResponse"
         "400":
           description: Invalid message
+        "402":
+          description: The AI provider reports insufficient project credits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatError"
+        "429":
+          description: The AI or market-data provider is rate-limiting requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantChatError"
         "503":
           description: AI integration is not configured
         "502":
@@ -368,4 +380,10 @@ components:
           items:
             $ref: "#/components/schemas/AssistantSource"
       required: [answer, model, sources]
+    AssistantChatError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
 

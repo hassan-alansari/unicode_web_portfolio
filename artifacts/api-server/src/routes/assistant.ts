@@ -6,7 +6,7 @@ import {
 import { getResearchEvidence, ProviderError } from "../lib/market-data";
 
 const router: IRouter = Router();
-const MODEL = "google/gemma-4-31b-it:free";
+const MODEL = "openai/gpt-6-luna";
 
 router.post("/assistant/chat", async (req, res): Promise<void> => {
   const parsed = ChatWithResearchAssistantBody.safeParse(req.body);
@@ -71,12 +71,26 @@ router.post("/assistant/chat", async (req, res): Promise<void> => {
       }),
     );
   } catch (error) {
-    const status = error instanceof ProviderError ? error.status : 502;
+    const status =
+      error instanceof ProviderError
+        ? error.status
+        : typeof error === "object" &&
+            error !== null &&
+            "status" in error &&
+            typeof error.status === "number"
+          ? error.status
+          : 502;
     req.log.warn({ err: error }, "Research assistant request failed");
     res.status(status).json({
       error:
-        status === 429
-          ? "The research assistant is busy. Please try again shortly."
+        error instanceof ProviderError && status === 429
+          ? "The market-data provider is rate-limiting research context. Please try again shortly."
+          : status === 429 && MODEL.endsWith(":free")
+          ? "This free AI model has reached its daily request limit. Try again after the provider resets it, or switch to a paid model."
+          : status === 429
+          ? "The AI provider is rate-limiting this model. Wait briefly, then try again."
+          : status === 402
+          ? "The AI provider reports insufficient project credits. Add credits or choose another model."
           : "The research assistant could not complete this request. Please try again.",
     });
   }

@@ -8,7 +8,7 @@ Research terminal for exploring selected US stocks, ETFs, major indices, market 
 - `pnpm --filter @workspace/husky-investments run dev` — run the web app
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- OpenRouter is provided through Replit AI Integrations; model use is billed to project credits.
+- OpenRouter is provided through Replit AI Integrations; the assistant currently uses `openai/gpt-6-luna`, and model use is billed to project credits.
 
 ## Stack
 

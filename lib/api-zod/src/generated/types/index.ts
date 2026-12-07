@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './assistantChatError';
 export * from './assistantChatInput';
 export * from './assistantChatResponse';
 export * from './assistantMessage';

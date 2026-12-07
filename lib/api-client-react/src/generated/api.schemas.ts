@@ -138,6 +138,10 @@ export interface AssistantChatResponse {
   sources: AssistantSource[];
 }
 
+export interface AssistantChatError {
+  error: string;
+}
+
 export type SearchStocksParams = {
 /**
  * @minLength 1
