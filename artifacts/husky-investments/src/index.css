@@ -652,8 +652,9 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .chat-message > small { color: hsl(var(--muted-foreground)); font-size: 8px; display: block; margin-top: 5px; }
 .chat-composer { padding: 11px 16px 13px; border-top: 1px solid hsl(var(--border)); background: hsl(var(--background) / .62); }
 .symbol-context { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.assistant-symbol-context { align-items: flex-end; }
+.assistant-symbol-context { align-items: flex-end; flex-wrap: wrap; }
 .assistant-symbol-context .security-search-picker { max-width: 360px; flex: 1 1 300px; }
+.assistant-context-label { margin: 0 0 7px 2px; color: hsl(var(--muted-foreground)); font-size: 9px; }
 .assistant-symbol-selected { min-height: 42px; display: flex; align-items: center; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 5px 7px 5px 10px; background: hsl(var(--card)); }
 .assistant-symbol-selected > span { min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px; }
 .assistant-symbol-selected b { font: 600 10px var(--app-font-mono); }

@@ -30,7 +30,7 @@ Research terminal for exploring selected US stocks, ETFs, major indices, market 
 ## Architecture decisions
 
 - Market quotes and news use Yahoo Finance's public endpoints as best-effort data; rate limits or provider changes must surface as unavailable states.
-- SEC facts are available for a limited, explicitly mapped set of issuers; unsupported symbols return a clear notice rather than fabricated financials.
+- SEC facts resolve symbols through the SEC ticker directory and read supported US-GAAP and IFRS standard facts; unsupported filings return a clear notice rather than fabricated financials.
 - Watchlists, saved notes, theme, and navigation preferences remain browser-local; the app does not imply account sync.
 - AI chat retrieves current app data server-side and uses OpenRouter through Replit AI Integrations; never call the model directly from the browser.
 

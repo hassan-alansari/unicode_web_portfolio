@@ -31,9 +31,16 @@ router.post("/assistant/chat", async (req, res): Promise<void> => {
   }
 
   try {
+    const recentQuestions = messages
+      .filter((message) => message.role === "user")
+      .slice(-4)
+      .reverse()
+      .map((message) => message.content)
+      .join(" ");
     const { evidence, sources } = await getResearchEvidence(
       parsed.data.symbol ?? null,
       latestQuestion,
+      recentQuestions,
     );
     const { openrouter } = await import("@workspace/integrations-openrouter-ai");
     const completion = await openrouter.chat.completions.create({
@@ -47,6 +54,8 @@ router.post("/assistant/chat", async (req, res): Promise<void> => {
             "Answer only from the supplied retrieved evidence and the conversation context.",
             "Do not invent prices, ratios, financial facts, news, citations, analyst estimates, or reasons for price movement.",
             "Distinguish reported facts from calculations and opinion. State clearly when the evidence is insufficient or may be delayed/historical.",
+            "For general educational questions, give a concise general explanation and clearly label it as general, not company-specific research.",
+            "For a company-specific question without a matching quote, filing fact, or news item, say what evidence is missing and ask for a ticker, metric, or reporting period. Do not replace missing data with a generic checklist.",
             "Cite only the supplied source links using [1], [2], and so on, matching the order in the supplied source list.",
             "Never make personalized buy/sell instructions, promise returns, or claim that an observed event caused a price move without evidence.",
             `Retrieved evidence JSON: ${JSON.stringify(evidence)}`,

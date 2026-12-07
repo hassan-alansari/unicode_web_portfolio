@@ -62,6 +62,8 @@ const YAHOO_SOURCE = "Yahoo Finance (best-effort public endpoint)";
 const YAHOO_HOME = "https://finance.yahoo.com";
 const SEC_SOURCE = "SEC EDGAR Company Facts";
 const SEC_FACTS_BASE = "https://data.sec.gov/api/xbrl/companyfacts";
+const SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json";
+const SEC_TICKERS_CACHE_MS = 86_400_000;
 
 const SEC_CIK_BY_SYMBOL: Record<string, string> = {
   AAPL: "0000320193",
@@ -86,14 +88,43 @@ const SEC_CIK_BY_SYMBOL: Record<string, string> = {
   QCOM: "0000804328",
 };
 
-const FACT_TAGS = [
-  { label: "Revenue", tags: ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"] },
-  { label: "Net income", tags: ["NetIncomeLoss"] },
-  { label: "Diluted EPS", tags: ["EarningsPerShareDiluted"] },
-  { label: "Operating cash flow", tags: ["NetCashProvidedByUsedInOperatingActivities"] },
-  { label: "Total assets", tags: ["Assets"] },
-  { label: "Total liabilities", tags: ["Liabilities"] },
-  { label: "Stockholders' equity", tags: ["StockholdersEquity"] },
+type SecTaxonomy = "us-gaap" | "ifrs-full";
+type FinancialFactTag = { taxonomy: SecTaxonomy; name: string };
+type FinancialFactDefinition = { label: string; tags: FinancialFactTag[] };
+
+const FACT_TAGS: FinancialFactDefinition[] = [
+  { label: "Revenue", tags: [
+    { taxonomy: "us-gaap", name: "RevenueFromContractWithCustomerExcludingAssessedTax" },
+    { taxonomy: "us-gaap", name: "Revenues" },
+    { taxonomy: "us-gaap", name: "SalesRevenueNet" },
+    { taxonomy: "ifrs-full", name: "Revenue" },
+  ] },
+  { label: "Net income", tags: [
+    { taxonomy: "us-gaap", name: "NetIncomeLoss" },
+    { taxonomy: "ifrs-full", name: "ProfitLoss" },
+  ] },
+  { label: "Diluted EPS", tags: [
+    { taxonomy: "us-gaap", name: "EarningsPerShareDiluted" },
+    { taxonomy: "ifrs-full", name: "DilutedEarningsLossPerShare" },
+  ] },
+  { label: "Operating cash flow", tags: [
+    { taxonomy: "us-gaap", name: "NetCashProvidedByUsedInOperatingActivities" },
+    { taxonomy: "ifrs-full", name: "CashFlowsFromUsedInOperatingActivities" },
+  ] },
+  { label: "Total assets", tags: [
+    { taxonomy: "us-gaap", name: "Assets" },
+    { taxonomy: "ifrs-full", name: "Assets" },
+  ] },
+  { label: "Total liabilities", tags: [
+    { taxonomy: "us-gaap", name: "Liabilities" },
+    { taxonomy: "ifrs-full", name: "Liabilities" },
+  ] },
+  { label: "Stockholders' equity", tags: [
+    { taxonomy: "us-gaap", name: "StockholdersEquity" },
+    { taxonomy: "us-gaap", name: "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest" },
+    { taxonomy: "ifrs-full", name: "Equity" },
+    { taxonomy: "ifrs-full", name: "EquityAttributableToOwnersOfParent" },
+  ] },
 ];
 
 export class ProviderError extends Error {
@@ -325,17 +356,32 @@ type SecFactEntry = {
 
 type SecCompanyFacts = {
   entityName?: string;
-  facts?: {
-    "us-gaap"?: Record<
-      string,
-      { label?: string; units?: Record<string, SecFactEntry[]> }
-    >;
-  };
+  facts?: Partial<Record<SecTaxonomy, Record<string, { label?: string; units?: Record<string, SecFactEntry[]> }>>>;
 };
+
+type SecTickerDirectoryEntry = {
+  cik_str?: number | string;
+  ticker?: string;
+  title?: string;
+};
+
+type SecTickerDirectory = Record<string, SecTickerDirectoryEntry>;
 
 export async function getStockFinancials(symbol: string): Promise<StockFinancials> {
   const normalized = symbol.toUpperCase();
-  const cik = SEC_CIK_BY_SYMBOL[normalized];
+  let cik = SEC_CIK_BY_SYMBOL[normalized];
+  if (!cik) {
+    const tickerDirectory = await fetchJson<SecTickerDirectory>(
+      SEC_TICKERS_URL,
+      SEC_TICKERS_CACHE_MS,
+      true,
+    );
+    const match = Object.values(tickerDirectory).find(
+      (entry) => entry.ticker?.toUpperCase() === normalized,
+    );
+    if (match?.cik_str != null) cik = String(match.cik_str).padStart(10, "0");
+  }
+
   if (!cik) {
     return {
       symbol: normalized,
@@ -346,25 +392,26 @@ export async function getStockFinancials(symbol: string): Promise<StockFinancial
         `https://www.sec.gov/edgar/search/#/q=${encodeURIComponent(normalized)}`,
         null,
       ),
-      notice: "SEC company facts are mapped for a limited starter set in this release. No SEC facts are available here for this symbol.",
+      notice: "This ticker was not found in the SEC company ticker directory. It may not be an SEC-reporting issuer or may use a different listing symbol.",
     };
   }
 
   const url = `${SEC_FACTS_BASE}/CIK${cik}.json`;
   const data = await fetchJson<SecCompanyFacts>(url, 21_600_000, true);
-  const gaap = data.facts?.["us-gaap"] ?? {};
+  const companyFacts = data.facts ?? {};
+  const supportedForms = new Set(["10-K", "10-Q", "20-F", "40-F", "6-K"]);
   const facts: FinancialFact[] = [];
 
   for (const metric of FACT_TAGS) {
-    const mergedEntries = metric.tags.flatMap((tagName) =>
-      Object.entries(gaap[tagName]?.units ?? {}).flatMap(([unit, entries]) =>
+    const mergedEntries = metric.tags.flatMap(({ taxonomy, name }) =>
+      Object.entries(companyFacts[taxonomy]?.[name]?.units ?? {}).flatMap(([unit, entries]) =>
         entries
           .filter(
             (entry) =>
               typeof entry.val === "number" &&
               entry.end &&
               entry.filed &&
-              ["10-K", "10-Q"].includes(entry.form ?? ""),
+              supportedForms.has(entry.form ?? ""),
           )
           .map((entry) => ({ ...entry, unit })),
       ),
@@ -395,19 +442,33 @@ export async function getStockFinancials(symbol: string): Promise<StockFinancial
     source: source(SEC_SOURCE, `https://www.sec.gov/edgar/browse/?CIK=${cik}&owner=exclude`, latestFiled),
     notice: facts.length
       ? "Reported facts are drawn from SEC filings. Periods and filing dates are shown for context; these are historical disclosures, not live estimates."
-      : "No supported SEC facts were returned for this company.",
+      : "The SEC returned company data, but no supported standardized facts were found for the available filings.",
   };
 }
 
 export async function getResearchEvidence(
   symbol: string | null,
   latestQuestion: string,
+  recentQuestions: string = latestQuestion,
 ): Promise<{ evidence: unknown; sources: Array<{ name: string; url: string }> }> {
   const targetSymbols = new Set<string>();
   if (symbol) targetSymbols.add(symbol.toUpperCase());
   else {
-    const results = await searchStocks(latestQuestion).catch(() => []);
-    for (const result of results.slice(0, 3)) targetSymbols.add(result.symbol);
+    const ignoredTokens = new Set(["A", "I", "AI", "CEO", "EPS", "ETF", "ETFS", "GDP", "IPO", "NASDAQ", "NYSE", "PE", "SEC", "THE", "USD", "US"]);
+    const lookupText = `${latestQuestion} ${recentQuestions}`.slice(0, 500);
+    const tickerMentions = [...new Set([...lookupText.matchAll(/\b[A-Z][A-Z0-9]{0,4}(?:\.[A-Z]{1,4})?\b/g)]
+      .map(([ticker]) => ticker)
+      .filter((ticker) => !ignoredTokens.has(ticker)))];
+    if (tickerMentions.length) {
+      for (const ticker of tickerMentions.slice(0, 3)) {
+        const results = await searchStocks(ticker).catch(() => [] as StockSearchResult[]);
+        const exactMatch = results.find((result) => result.symbol.toUpperCase() === ticker);
+        if (exactMatch) targetSymbols.add(exactMatch.symbol);
+      }
+    } else {
+      const results = await searchStocks(lookupText).catch(() => [] as StockSearchResult[]);
+      for (const result of results.slice(0, 3)) targetSymbols.add(result.symbol);
+    }
   }
 
   const evidence: Array<{ symbol: string; quote: MarketQuote | null; financials: StockFinancials | null }> = [];
@@ -425,7 +486,8 @@ export async function getResearchEvidence(
     evidence.push({ symbol: target, quote, financials });
   }
 
-  const news = await getNews(symbol ?? latestQuestion).catch(() => []);
+  const newsQuery = symbol ?? [...targetSymbols][0] ?? latestQuestion;
+  const news = await getNews(newsQuery).catch(() => []);
   for (const item of news) {
     sources.set(item.url, { name: item.publisher ?? "Yahoo Finance news", url: item.url });
   }
