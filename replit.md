@@ -42,6 +42,7 @@ Market overview, security analysis, historical price charts, company news, SEC f
 
 - Financial data must not be fabricated; identify sources and data freshness and show unavailable fields plainly.
 - This is a research tool, not a broker or personalized financial adviser.
+- During assistant testing, use at most 70% of the available test quota; if remaining quota cannot be verified, do not send more test calls.
 
 ## Gotchas
 
