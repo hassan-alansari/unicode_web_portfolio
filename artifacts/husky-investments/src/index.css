@@ -640,7 +640,7 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .message-role { color: hsl(var(--muted-foreground)); font: 500 9px var(--app-font-mono); margin: 0 0 5px 2px; }
 .chat-message p { background: hsl(var(--muted) / .78); border-radius: 4px 12px 12px 12px; padding: 11px 13px; margin: 0; font-size: 11px; line-height: 1.65; white-space: pre-wrap; }
 .chat-message.chat-error p { border-left: 2px solid hsl(var(--destructive)); }
-.chat-message.user p { color: hsl(var(--primary-foreground)); background: hsl(var(--sidebar)); border-radius: 12px 4px 12px 12px; }
+.chat-message.user p { color: hsl(var(--sidebar-foreground)); background: hsl(var(--sidebar)); border-radius: 12px 4px 12px 12px; }
 .model-tag, .no-sources { display: block; color: hsl(var(--muted-foreground)); margin: 7px 2px 0; font-size: 8px; }
 .source-links { margin: 9px 2px 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .source-links small { width: 100%; color: hsl(var(--muted-foreground)); font-size: 8px; }
@@ -652,6 +652,12 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 .chat-message > small { color: hsl(var(--muted-foreground)); font-size: 8px; display: block; margin-top: 5px; }
 .chat-composer { padding: 11px 16px 13px; border-top: 1px solid hsl(var(--border)); background: hsl(var(--background) / .62); }
 .symbol-context { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.assistant-symbol-context { align-items: flex-end; }
+.assistant-symbol-context .security-search-picker { max-width: 360px; flex: 1 1 300px; }
+.assistant-symbol-selected { min-height: 42px; display: flex; align-items: center; gap: 10px; border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 5px 7px 5px 10px; background: hsl(var(--card)); }
+.assistant-symbol-selected > span { min-width: 0; flex: 1; display: flex; align-items: center; gap: 8px; }
+.assistant-symbol-selected b { font: 600 10px var(--app-font-mono); }
+.assistant-symbol-selected small { overflow: hidden; color: hsl(var(--muted-foreground)); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .symbol-context label { color: hsl(var(--muted-foreground)); font-size: 9px; }
 .symbol-context input { width: 100px; border: 1px solid hsl(var(--border)); border-radius: 5px; padding: 4px 7px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 9px; }
 .composer-box { min-height: 54px; display: flex; gap: 8px; align-items: flex-end; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); border-radius: 9px; padding: 7px; }

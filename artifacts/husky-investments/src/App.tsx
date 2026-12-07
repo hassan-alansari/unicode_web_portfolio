@@ -71,9 +71,9 @@ function StockSearchResults({ items, isLoading, isError, onRetry, onSelect, idPr
   idPrefix: string;
 }) {
   if (isLoading) return <div className="search-message" role="status">Searching supported securities…</div>;
-  if (isError) return <div className="search-message">Search unavailable. <button onClick={onRetry}>Retry</button></div>;
+  if (isError) return <div className="search-message">Search unavailable. <button type="button" onClick={onRetry}>Retry</button></div>;
   if (!items.length) return <div className="search-message">No matches in the available security set.</div>;
-  return <>{items.slice(0, 8).map((item, index) => <button className="search-result" id={`${idPrefix}-option-${index}`} role="option" aria-selected="false" key={item.symbol} onClick={() => onSelect(item)}>
+  return <>{items.slice(0, 8).map((item, index) => <button type="button" className="search-result" id={`${idPrefix}-option-${index}`} role="option" aria-selected="false" key={item.symbol} onClick={() => onSelect(item)}>
     <span className="symbol-avatar">{item.symbol.slice(0, 2)}</span><span><b>{item.symbol}</b><small>{item.name}</small></span><em>{item.quoteType || 'Security'}</em><ArrowRight size={15} />
   </button>)}</>;
 }
@@ -92,7 +92,7 @@ function GlobalSearch({ onNavigate }: { onNavigate: (url: string) => void }) {
     <kbd><Command size={12} /> K</kbd>
     {open && query.trim() && <div className="search-popover" id="global-search-options" role="listbox" aria-label="Search results">
       <StockSearchResults items={results} isLoading={isLoading} isError={isError} onRetry={() => refetch()} onSelect={choose} idPrefix="global-search" />
-      <button className="search-close" onClick={() => setOpen(false)} aria-label="Close search"><X size={14} /> Close</button>
+      <button type="button" className="search-close" onClick={() => setOpen(false)} aria-label="Close search"><X size={14} /> Close</button>
     </div>}
   </div>;
 }
@@ -123,7 +123,7 @@ function SecuritySearchPicker({ id, testId, label, placeholder, disabled, onSele
       onKeyDown={e => { if (e.key === 'Escape') setOpen(false); if (e.key === 'ArrowDown' && results[0] && !waiting) { e.preventDefault(); document.getElementById(`${id}-option-0`)?.focus(); } if (e.key === 'Enter' && results[0] && !waiting) { e.preventDefault(); choose(results[0]); } }} /></div>
     {open && query.trim() && <div className="search-popover picker-popover" id={`${id}-options`} role="listbox" aria-label={`${label} results`}>
       <StockSearchResults items={results} isLoading={waiting || search.isLoading} isError={search.isError} onRetry={() => search.refetch()} onSelect={choose} idPrefix={id} />
-      <button className="search-close" onClick={() => setOpen(false)} aria-label="Close search results"><X size={14} /> Close</button>
+      <button type="button" className="search-close" onClick={() => setOpen(false)} aria-label="Close search results"><X size={14} /> Close</button>
     </div>}
   </div>;
 }
