@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SOUQ"
+description = "A premium Kuwait-focused shopping experience for beauty, fashion and everyday essentials, with 24 branded products and demonstration checkout."
+version = "1.0.0"
+id = "artifacts/souq"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21162
+
+[services.development]
+run = "pnpm --filter @workspace/souq run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/souq", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/souq/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21162"
+BASE_PATH = "/"

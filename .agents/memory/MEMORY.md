@@ -1,0 +1,1 @@
+- [SOUQ scope](souq-scope.md) — Confirmed product count and demonstration-store boundaries.
