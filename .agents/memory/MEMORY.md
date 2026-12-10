@@ -1,1 +1,2 @@
 - [SOUQ scope](souq-scope.md) — Confirmed product count and demonstration-store boundaries.
+- [Checkout validation compatibility](checkout-validation.md) — Keep the form resolver compatible with the installed Zod major version.
