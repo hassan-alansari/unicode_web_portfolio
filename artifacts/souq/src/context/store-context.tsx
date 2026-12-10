@@ -53,6 +53,35 @@ interface StoreValue {
 const StoreContext = createContext<StoreValue | null>(null);
 const K = { cart: 'souq.cart.v1', fav: 'souq.favorites.v1', orders: 'souq.orders.v1' };
 
+function readCart(): CartLine[] {
+  const stored = readJSON<unknown>(K.cart, []);
+  if (!Array.isArray(stored)) return [];
+
+  return stored.flatMap((line): CartLine[] => {
+    if (typeof line !== 'object' || line === null) return [];
+    const candidate = line as Record<string, unknown>;
+    if (
+      typeof candidate.id !== 'string' ||
+      typeof candidate.qty !== 'number' ||
+      !Number.isInteger(candidate.qty) ||
+      candidate.qty <= 0 ||
+      !getProduct(candidate.id)
+    ) return [];
+    return [{ id: candidate.id, qty: Math.min(MAX_QTY, candidate.qty) }];
+  });
+}
+
+function readFavorites(): string[] {
+  const stored = readJSON<unknown>(K.fav, []);
+  if (!Array.isArray(stored)) return [];
+  return [...new Set(stored.filter((id): id is string => typeof id === 'string' && Boolean(getProduct(id))))];
+}
+
+function readOrders(): Order[] {
+  const stored = readJSON<unknown>(K.orders, []);
+  return Array.isArray(stored) ? stored as Order[] : [];
+}
+
 function newOrderId() {
   const n = Date.now().toString(36).toUpperCase().slice(-5);
   const r = Math.floor(Math.random() * 1296).toString(36).toUpperCase().padStart(2, '0');
@@ -60,11 +89,9 @@ function newOrderId() {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartLine[]>(() =>
-    readJSON<CartLine[]>(K.cart, []).filter((l) => getProduct(l.id) && l.qty > 0),
-  );
-  const [favorites, setFavorites] = useState<string[]>(() => readJSON<string[]>(K.fav, []).filter((id) => getProduct(id)));
-  const [orders, setOrders] = useState<Order[]>(() => readJSON<Order[]>(K.orders, []));
+  const [cart, setCart] = useState<CartLine[]>(readCart);
+  const [favorites, setFavorites] = useState<string[]>(readFavorites);
+  const [orders, setOrders] = useState<Order[]>(readOrders);
   const [lastAdded, setLastAdded] = useState<{ id: string; at: number } | null>(null);
 
   useEffect(() => writeJSON(K.cart, cart), [cart]);
@@ -73,9 +100,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === K.cart) setCart(readJSON(K.cart, []));
-      if (e.key === K.fav) setFavorites(readJSON(K.fav, []));
-      if (e.key === K.orders) setOrders(readJSON(K.orders, []));
+      if (e.key === K.cart) setCart(readCart());
+      if (e.key === K.fav) setFavorites(readFavorites());
+      if (e.key === K.orders) setOrders(readOrders());
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
