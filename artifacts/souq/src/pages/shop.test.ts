@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import App from '@/App';
@@ -51,6 +51,43 @@ describe('shop catalogue', () => {
       await userEvent.selectOptions(sort, sortValue);
       expect(productLinkHrefs()).toEqual(sortedHrefs(sortValue));
     }
+  });
+
+  it('restores search, filters, sort, and matching products after returning from a product', async () => {
+    const user = userEvent.setup();
+    mountShop();
+
+    await user.type(screen.getByTestId('input-search'), 'cerave');
+    await user.click(screen.getByTestId('filter-category-Skincare'));
+    await user.click(screen.getByTestId('filter-gender-Unisex'));
+    await user.selectOptions(screen.getByTestId('select-brand'), 'CeraVe');
+    await user.type(screen.getByTestId('input-min-price'), '7');
+    await user.type(screen.getByTestId('input-max-price'), '8');
+    await user.click(screen.getByTestId('checkbox-offers'));
+    await user.selectOptions(screen.getByTestId('select-sort'), 'price-desc');
+
+    const expectedProducts = [
+      '/product/cerave-hyaluronic-serum',
+      '/product/cerave-pm-lotion',
+    ];
+    expect(productLinkHrefs()).toEqual(expectedProducts);
+
+    await user.click(screen.getByTestId('link-product-cerave-hyaluronic-serum'));
+    expect(screen.getByTestId('text-product-name')).toHaveTextContent('Hydrating Hyaluronic Acid Serum');
+
+    await user.click(screen.getByTestId('button-back'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('select-sort')).toHaveValue('price-desc');
+      expect(screen.getByTestId('input-search')).toHaveValue('cerave');
+      expect(screen.getByTestId('select-brand')).toHaveValue('CeraVe');
+      expect(screen.getByTestId('input-min-price')).toHaveValue(7);
+      expect(screen.getByTestId('input-max-price')).toHaveValue(8);
+      expect(screen.getByTestId('checkbox-offers')).toBeChecked();
+      expect(screen.getByTestId('filter-category-Skincare')).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('filter-gender-Unisex')).toHaveAttribute('aria-pressed', 'true');
+      expect(productLinkHrefs()).toEqual(expectedProducts);
+    });
   });
 
   it('shows an empty state when filters match no products and can clear them', async () => {
