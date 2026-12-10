@@ -14,3 +14,9 @@ Signed-in shoppers' favorites and demo orders sync to Supabase under owner-only 
 **Why:** This keeps the existing guest checkout available while restricting account records to each authenticated user.
 
 **How to apply:** Do not move guest data into an account automatically, and never use a service-role key in the browser.
+
+Hosted Supabase's default SMTP is restricted to authorized team email addresses and can rate-limit confirmation messages. Customer sign-up needs a configured custom SMTP provider for reliable delivery.
+
+**Why:** Recent Auth logs showed email-send rate-limit errors while unconfirmed users could not sign in.
+
+**How to apply:** Keep the resend confirmation flow, but do not promise delivery until custom SMTP is configured in Supabase.

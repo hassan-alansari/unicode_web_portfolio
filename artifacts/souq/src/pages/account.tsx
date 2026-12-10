@@ -35,6 +35,7 @@ export default function Account() {
   const [mode, setMode] = useState<'login' | 'signup'>(isSignup ? 'signup' : 'login');
   const [status, setStatus] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [confirmationPending, setConfirmationPending] = useState(false);
   const [working, setWorking] = useState(false);
   usePageMeta('Your SOUQ account', 'Sign in to save your SOUQ favourites and demo orders.');
 
@@ -56,6 +57,7 @@ export default function Account() {
     setWorking(true);
     setStatus('');
     setErrorMessage('');
+    setConfirmationPending(false);
     try {
       if (mode === 'signup') {
         if (values.fullName.trim().length < 2) {
@@ -69,13 +71,24 @@ export default function Account() {
         });
         if (error) throw error;
         if (data.session) navigate(safeNextPath);
-        else setStatus('Check your email to confirm your account, then sign in.');
+        else {
+          setConfirmationPending(true);
+          setStatus('We received your sign-up request. Check your inbox and spam folder for a confirmation link. You must confirm your email before signing in.');
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: values.email.trim(),
           password: values.password,
         });
-        if (error) throw error;
+        if (error) {
+          const isUnconfirmed = error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('email not confirmed');
+          if (isUnconfirmed) {
+            setConfirmationPending(true);
+            setErrorMessage('This account is waiting for email confirmation. Check your inbox and spam folder, or request a new confirmation email below.');
+            return;
+          }
+          throw error;
+        }
         navigate(safeNextPath);
       }
     } catch (error) {
@@ -84,6 +97,30 @@ export default function Account() {
       setWorking(false);
     }
   });
+
+  const resendConfirmation = async () => {
+    const email = form.getValues('email').trim();
+    if (!z.string().email().safeParse(email).success) {
+      setErrorMessage('Enter a valid email address first.');
+      return;
+    }
+    if (!supabase) {
+      setErrorMessage('Supabase is not configured. Add the project URL and publishable key to Replit Secrets.');
+      return;
+    }
+    setWorking(true);
+    setStatus('');
+    setErrorMessage('');
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email });
+      if (error) throw error;
+      setStatus('If this address has a pending confirmation, Supabase sent a new link. Check your inbox and spam folder before signing in.');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'The confirmation email could not be resent.');
+    } finally {
+      setWorking(false);
+    }
+  };
 
   if (loading) {
     return <div className="mx-auto max-w-3xl px-5 py-20 text-center text-sm text-muted-foreground" role="status">Checking your SOUQ account…</div>;
@@ -167,7 +204,7 @@ export default function Account() {
       <section className="rounded-[1.75rem] border border-border bg-card p-6 md:p-9">
         <div className="mb-7 flex gap-2 rounded-full bg-secondary p-1">
           {(['login', 'signup'] as const).map((option) => (
-            <button key={option} type="button" onClick={() => { setMode(option); setStatus(''); setErrorMessage(''); }} className={`h-10 flex-1 rounded-full text-sm ${mode === option ? 'bg-background shadow-sm' : 'text-muted-foreground'}`} data-testid={`button-mode-${option}`}>
+            <button key={option} type="button" onClick={() => { setMode(option); setStatus(''); setErrorMessage(''); setConfirmationPending(false); }} className={`h-10 flex-1 rounded-full text-sm ${mode === option ? 'bg-background shadow-sm' : 'text-muted-foreground'}`} data-testid={`button-mode-${option}`}>
               {option === 'login' ? 'Sign in' : 'Create account'}
             </button>
           ))}
@@ -199,8 +236,13 @@ export default function Account() {
             )} />
             {errorMessage && <p role="alert" className="text-sm text-destructive" data-testid="text-account-error">{errorMessage}</p>}
             {status && <p role="status" className="text-sm text-primary" data-testid="text-account-status">{status}</p>}
+            {confirmationPending && (
+              <button type="button" onClick={() => void resendConfirmation()} disabled={working} className="w-full py-2 text-sm font-medium text-primary underline underline-offset-4 disabled:opacity-60" data-testid="button-resend-confirmation">
+                {working ? 'Sending confirmation email…' : 'Resend confirmation email'}
+              </button>
+            )}
             <button type="submit" disabled={working} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60" data-testid="button-account-submit">
-              {working ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight className="h-4 w-4" />
+              {working ? (mode === 'signup' ? 'Creating account…' : 'Signing in…') : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight className="h-4 w-4" />
             </button>
           </form>
         </Form>
