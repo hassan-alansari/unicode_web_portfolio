@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
@@ -16,6 +16,7 @@ function mountAt(path: string, cart = [{ id: 'sky-high-mascara', qty: 1 }]) {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.localStorage.clear();
   window.history.replaceState({}, '', '/');
 });
@@ -53,6 +54,48 @@ describe('cart page', () => {
 });
 
 describe('checkout and order confirmation pages', () => {
+  it('completes and confirms a demo order when browser storage is unavailable', async () => {
+    const storageBlocked = () => {
+      throw new DOMException('Storage is blocked', 'SecurityError');
+    };
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(storageBlocked);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(storageBlocked);
+    const user = userEvent.setup();
+
+    window.history.replaceState({}, '', '/product/sky-high-mascara');
+    render(createElement(App));
+
+    await user.click(screen.getByTestId('button-add-to-cart'));
+    await user.click(await screen.findByTestId('link-view-bag'));
+    await user.click(await screen.findByTestId('link-checkout'));
+
+    const fields: Record<string, string> = {
+      fullName: 'Bader Al Sabah',
+      phone: '+965 9123 4567',
+      email: 'bader@example.com',
+      area: 'Salmiya',
+      block: '4',
+      street: 'Gulf Road',
+      building: '12',
+    };
+    for (const [name, value] of Object.entries(fields)) {
+      await user.type(screen.getByTestId(`input-${name}`), value);
+    }
+    await user.selectOptions(screen.getByTestId('select-governorate'), 'Hawalli');
+    await user.click(screen.getByTestId('checkbox-acknowledge'));
+    await user.click(screen.getByTestId('button-place-order'));
+
+    expect(await screen.findByText('Demo order placed', {}, { timeout: 3_000 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Shukran, Bader.' })).toBeInTheDocument();
+    expect(screen.getByTestId('row-order-sky-high-mascara')).toBeInTheDocument();
+    expect(screen.getByTestId('text-order-total')).toHaveTextContent('6.900 KWD');
+    expect(screen.getByTestId('text-order-address')).toHaveTextContent('Salmiya, Hawalli');
+    expect(screen.getByText(/no payment was taken and nothing will be delivered/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/card number|security code|expiry/i)).not.toBeInTheDocument();
+    expect(getItem).toHaveBeenCalled();
+    expect(setItem).toHaveBeenCalled();
+  });
+
   it('requires delivery details and explicit demo consent, then confirms a demo order', async () => {
     mountAt('/checkout');
     expect(screen.getByText(/we never ask for card details/i)).toBeInTheDocument();
