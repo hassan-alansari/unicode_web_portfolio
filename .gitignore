@@ -37,6 +37,16 @@ node_modules
 /.sass-cache
 /connect.lock
 /coverage
+
+# Local environment files and credentials
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+!.env.sample
+!.env.template
+
 /artifacts/souq/test-results/
 /artifacts/souq/playwright-report/
 /libpeerconnection.log
