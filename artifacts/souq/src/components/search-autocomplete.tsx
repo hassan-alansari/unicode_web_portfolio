@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ArrowRight, Search, Tag, Sparkles, X } from 'lucide-react';
-import { products, categories, brands, type Product } from '@/lib/catalog';
+import { type Product } from '@/lib/catalog';
 import { formatKWD, unitFils } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { ProductImage } from '@/components/product-image';
+import { useStore } from '@/context/store-context';
 
 export type SuggestionItem =
   | { kind: 'category'; value: string; count: number }
@@ -55,6 +56,7 @@ function scoreProduct(p: Product, needle: string): number {
 }
 
 export function useSearchSuggestions(query: string, maxProducts = 5) {
+  const { products, categories, brands } = useStore();
   return useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) {
@@ -107,7 +109,7 @@ export function useSearchSuggestions(query: string, maxProducts = 5) {
       totalProducts,
       flatItems,
     };
-  }, [query, maxProducts]);
+  }, [products, categories, brands, query, maxProducts]);
 }
 
 interface SearchAutocompleteProps {
@@ -142,6 +144,7 @@ export function SearchAutocomplete({
   tabIndex = 0,
 }: SearchAutocompleteProps) {
   const [, navigate] = useLocation();
+  const { categories, brands } = useStore();
   const listboxId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);

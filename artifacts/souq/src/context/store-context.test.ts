@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { StoreProvider, useStore } from '@/context/store-context';
+import { AuthProvider } from '@/context/auth-context';
 
 const CART_KEY = 'souq.cart.v1';
 const FAVORITES_KEY = 'souq.favorites.v1';
@@ -20,7 +21,7 @@ function StoreProbe() {
 }
 
 function mountStore() {
-  return render(createElement(StoreProvider, null, createElement(StoreProbe)));
+  return render(createElement(AuthProvider, null, createElement(StoreProvider, null, createElement(StoreProbe))));
 }
 
 function readOutput(testId: string) {

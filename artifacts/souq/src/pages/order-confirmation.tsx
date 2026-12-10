@@ -6,15 +6,20 @@ import { usePageMeta } from '@/hooks/use-page-meta';
 import { ProductImage } from '@/components/product-image';
 import { EmptyState } from '@/components/empty-state';
 import { DemoNotice } from '@/components/demo-notice';
+import { useAuth } from '@/context/auth-context';
 
 export default function OrderConfirmation() {
   const { id } = useParams<{ id: string }>();
-  const { getOrder } = useStore();
+  const { getOrder, accountDataLoading } = useStore();
+  const { loading: authLoading } = useAuth();
   const order = getOrder(id ?? '');
   usePageMeta(order ? `Order ${order.id}` : 'Order not found', 'Your SOUQ demo order summary. No payment was taken and nothing will be shipped.');
 
+  if (authLoading || accountDataLoading) {
+    return <div className="mx-auto max-w-3xl px-5 py-20 text-center text-sm text-muted-foreground" role="status">Loading your saved demo order…</div>;
+  }
   if (!order) {
-    return <EmptyState eyebrow="Order" title="We can't find that order" body="Demo orders live only in the browser that placed them. It may have been cleared." cta="Back to the shop" href="/shop" icon={<ReceiptText className="h-10 w-10" strokeWidth={1.3} />} />;
+    return <EmptyState eyebrow="Order" title="We can't find that order" body="This saved demo order is not available on this device or account." cta="Back to the shop" href="/shop" icon={<ReceiptText className="h-10 w-10" strokeWidth={1.3} />} />;
   }
   const d = order.delivery;
   const placed = new Date(order.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -33,7 +38,7 @@ export default function OrderConfirmation() {
       </div>
 
       <DemoNotice className="mx-auto mt-10 max-w-2xl">
-        This was a demonstration. <strong className="font-medium">No payment was taken and nothing will be delivered.</strong> This summary is saved on this device only.
+        This was a demonstration. <strong className="font-medium">No payment was taken and nothing will be delivered.</strong> This summary is saved to your SOUQ account or this device, depending on how you checked out.
       </DemoNotice>
 
       <div className="mt-12 grid gap-8 md:grid-cols-[1.3fr_1fr]">

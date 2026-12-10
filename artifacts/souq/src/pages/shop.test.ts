@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import App from '@/App';
-import { products } from '@/lib/catalog';
+import { seedProducts as products } from '@/lib/catalog';
 
 function mountShop(search = '') {
   window.localStorage.clear();

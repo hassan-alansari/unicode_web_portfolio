@@ -5,6 +5,7 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { StoreProvider } from '@/context/store-context';
+import { AuthProvider } from '@/context/auth-context';
 import { Shell } from '@/components/layout/shell';
 import Home from '@/pages/home';
 import Shop from '@/pages/shop';
@@ -14,6 +15,7 @@ import Cart from '@/pages/cart';
 import Checkout from '@/pages/checkout';
 import OrderConfirmation from '@/pages/order-confirmation';
 import NotFound from '@/pages/not-found';
+import Account from '@/pages/account';
 
 const queryClient = new QueryClient();
 
@@ -26,6 +28,7 @@ function Router() {
           <Route path="/shop" component={Shop} />
           <Route path="/product/:id" component={ProductPage} />
           <Route path="/favorites" component={Favorites} />
+          <Route path="/account" component={Account} />
           <Route path="/cart" component={Cart} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/order-confirmation/:id" component={OrderConfirmation} />
@@ -45,12 +48,14 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <StoreProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </StoreProvider>
+        <AuthProvider>
+          <StoreProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </StoreProvider>
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { ArrowLeft, ArrowUpRight, Check, ShieldCheck, Truck, BadgeInfo } from 'lucide-react';
-import { getProduct, products } from '@/lib/catalog';
+import { getProduct } from '@/lib/catalog';
 import { DELIVERY, PRICES_CHECKED_LABEL, formatKWD, originalFils, unitFils } from '@/lib/money';
 import { useStore } from '@/context/store-context';
 import { useToast } from '@/hooks/use-toast';
@@ -22,7 +22,8 @@ function formatDate(s: string) {
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
-  const product = getProduct(id);
+  const { products } = useStore();
+  const product = getProduct(products, id);
   const [, navigate] = useLocation();
   const { addToCart } = useStore();
   const { toast } = useToast();

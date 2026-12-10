@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { Heart, Menu, Search, ShoppingBag, X, ArrowRight } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, X, ArrowRight, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/context/store-context';
-import { categories, slugify } from '@/lib/catalog';
+import { useAuth } from '@/context/auth-context';
+import { slugify } from '@/lib/catalog';
 import { SearchAutocomplete } from '@/components/search-autocomplete';
 
 const NAV = [
@@ -16,7 +17,12 @@ const NAV = [
 
 export function Header() {
   const [location, navigate] = useLocation();
-  const { cartCount, favorites, lastAdded } = useStore();
+  const { cartCount, favorites, lastAdded, categories } = useStore();
+  const { user } = useAuth();
+  const accountName = user?.user_metadata.full_name;
+  const accountLabel = typeof accountName === 'string' && accountName.trim()
+    ? accountName.trim()
+    : user?.email?.split('@')[0] ?? 'Sign in';
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -82,6 +88,10 @@ export function Header() {
                   {cartCount}
                 </span>
               )}
+            </Link>
+            <Link href="/account" className="hidden max-w-36 items-center gap-2 rounded-full px-3 py-2 text-sm hover:bg-muted sm:flex" aria-label={user ? `Account, ${accountLabel}` : 'Sign in'} data-testid="link-account">
+              <UserRound className="h-[18px] w-[18px] shrink-0" strokeWidth={1.6} />
+              <span className="truncate">{accountLabel}</span>
             </Link>
           </div>
         </div>
@@ -149,6 +159,7 @@ export function Header() {
             <div className="mt-8 grid grid-cols-2 gap-2">
               <Link href="/favorites" tabIndex={open ? 0 : -1} className="rounded-2xl bg-secondary p-4 text-sm" data-testid="link-mobile-favorites">Favourites <span className="font-num text-muted-foreground">({favorites.length})</span></Link>
               <Link href="/cart" tabIndex={open ? 0 : -1} className="rounded-2xl bg-primary p-4 text-sm text-primary-foreground" data-testid="link-mobile-cart">Bag <span className="font-num opacity-70">({cartCount})</span></Link>
+              <Link href="/account" tabIndex={open ? 0 : -1} className="col-span-2 rounded-2xl border border-border p-4 text-sm" data-testid="link-mobile-account">{user ? accountLabel : 'Sign in or create an account'}</Link>
             </div>
           </nav>
         </div>

@@ -13,6 +13,7 @@ import { ProductImage } from '@/components/product-image';
 import { EmptyState } from '@/components/empty-state';
 import { DemoNotice } from '@/components/demo-notice';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/context/auth-context';
 
 const req = (label: string, max = 80) => z.string().trim().min(1, `${label} is required`).max(max, `${label} is too long`);
 const schema = z.object({
@@ -38,6 +39,7 @@ const inputCls = 'h-12 w-full rounded-xl border border-input bg-card px-4 text-s
 export default function Checkout() {
   usePageMeta('Checkout', 'Enter Kuwait delivery details for your SOUQ demo order. No payment is taken.');
   const { cartItems, subtotalFils, placeOrder } = useStore();
+  const { user } = useAuth();
   const [, navigate] = useLocation();
   const [placing, setPlacing] = useState(false);
 
@@ -45,7 +47,7 @@ export default function Checkout() {
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: {
-      fullName: '', phone: '', email: '', governorate: undefined as unknown as Values['governorate'], area: '', block: '', street: '',
+      fullName: typeof user?.user_metadata.full_name === 'string' ? user.user_metadata.full_name : '', phone: '', email: user?.email ?? '', governorate: undefined as unknown as Values['governorate'], area: '', block: '', street: '',
       avenue: '', building: '', floor: '', apartment: '', notes: '', method: 'standard', acknowledge: false,
     },
   });
@@ -58,16 +60,19 @@ export default function Checkout() {
   const del = deliveryFils(method, subtotalFils);
   const total = subtotalFils + del;
 
-  const onSubmit = (v: Values) => {
+  const onSubmit = async (v: Values) => {
     setPlacing(true);
-    window.setTimeout(() => {
-      const order = placeOrder({
+    try {
+      const order = await placeOrder({
         fullName: v.fullName, phone: normalizeKuwaitPhone(v.phone) ?? v.phone, email: v.email, governorate: v.governorate,
         area: v.area, block: v.block, street: v.street, avenue: v.avenue || undefined, building: v.building,
         floor: v.floor || undefined, apartment: v.apartment || undefined, notes: v.notes || undefined, method: v.method,
       });
       navigate(`/order-confirmation/${order.id}`);
-    }, 700);
+    } catch (error) {
+      form.setError('root', { message: error instanceof Error ? error.message : 'The demo order could not be saved. Please try again.' });
+      setPlacing(false);
+    }
   };
 
   const field = (name: keyof Values, label: string, opts: { placeholder?: string; type?: string; inputMode?: 'tel' | 'email' | 'numeric' | 'text'; autoComplete?: string; optional?: boolean; className?: string } = {}) => (
@@ -87,8 +92,9 @@ export default function Checkout() {
       <Link href="/cart" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary" data-testid="link-back-to-bag"><ArrowLeft className="h-4 w-4" /> Back to bag</Link>
       <h1 className="rise mt-4 font-display text-6xl md:text-8xl">Delivery</h1>
       <DemoNotice className="mt-6 max-w-3xl">
-        <strong className="font-medium">Demo checkout, no charge.</strong> SOUQ is a demonstration store. We never ask for card details, nothing is charged, and no order is shipped. Your details stay in this browser only.
+        <strong className="font-medium">Demo checkout, no charge.</strong> SOUQ is a demonstration store. We never ask for card details, nothing is charged, and no order is shipped. {user ? 'Your demo order is saved to your account.' : 'Your order is saved in this browser only; sign in to keep it with your account.'}
       </DemoNotice>
+      {!user && <p className="mt-3 text-sm text-muted-foreground">Want this order on your account? <Link href="/account?next=%2Fcheckout" className="text-primary underline underline-offset-4" data-testid="link-checkout-sign-in">Sign in first</Link>.</p>}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="mt-10 grid gap-12 lg:grid-cols-[1fr_400px]">
@@ -170,6 +176,7 @@ export default function Checkout() {
                 <FormMessage className="text-xs" />
               </FormItem>
             )} />
+            {form.formState.errors.root?.message && <p role="alert" className="text-sm text-destructive" data-testid="text-order-error">{form.formState.errors.root.message}</p>}
           </div>
 
           <aside className="lg:sticky lg:top-28 lg:self-start">

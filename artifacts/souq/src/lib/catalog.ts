@@ -19,7 +19,7 @@ export interface Product {
   isOffer: boolean;
 }
 
-export const products: Product[] = (raw as unknown as Product[]) ?? [];
+export const seedProducts = raw as Product[];
 
 export const CATEGORY_ORDER = [
   'Makeup',
@@ -43,19 +43,19 @@ export const CATEGORY_NOTES: Record<string, string> = {
   'Sports & Fitness': 'Move with intent',
 };
 
-export const categories: string[] = (() => {
+export function categoriesFor(products: Product[]): string[] {
   const present = Array.from(new Set(products.map((p) => p.category)));
   const ordered = CATEGORY_ORDER.filter((c) => present.includes(c));
   return [...ordered, ...present.filter((c) => !CATEGORY_ORDER.includes(c))];
-})();
+}
 
-export const brands: string[] = Array.from(new Set(products.map((p) => p.brand))).sort((a, b) =>
-  a.localeCompare(b),
-);
+export function brandsFor(products: Product[]): string[] {
+  return Array.from(new Set(products.map((p) => p.brand))).sort((a, b) => a.localeCompare(b));
+}
 
 export const GENDERS: Gender[] = ['Women', 'Men', 'Unisex'];
 
-export function getProduct(id: string | undefined): Product | undefined {
+export function getProduct(products: Product[], id: string | undefined): Product | undefined {
   if (!id) return undefined;
   return products.find((p) => p.id === id);
 }

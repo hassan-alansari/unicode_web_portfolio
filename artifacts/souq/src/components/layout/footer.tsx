@@ -1,8 +1,10 @@
 import { Link } from 'wouter';
-import { categories, slugify } from '@/lib/catalog';
+import { slugify } from '@/lib/catalog';
+import { useStore } from '@/context/store-context';
 import { DELIVERY, formatKWD } from '@/lib/money';
 
 export function Footer() {
+  const { categories } = useStore();
   return (
     <footer className="mt-32 bg-primary text-primary-foreground">
       <div className="mx-auto max-w-[1400px] px-5 pt-20 pb-10 md:px-8">

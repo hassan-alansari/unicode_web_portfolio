@@ -1,12 +1,13 @@
 import { Link } from 'wouter';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { products, categories, brands, CATEGORY_NOTES, GENDERS, slugify, type Product } from '@/lib/catalog';
+import { CATEGORY_NOTES, GENDERS, slugify, type Product } from '@/lib/catalog';
 import { DELIVERY, formatKWD } from '@/lib/money';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { ProductCard } from '@/components/product-card';
 import { ProductImage } from '@/components/product-image';
 import { SectionHeading } from '@/components/section-heading';
 import { Reveal } from '@/components/reveal';
+import { useStore } from '@/context/store-context';
 
 const base = import.meta.env.BASE_URL;
 const HERO = `${base}editorial/hero.jpg`;
@@ -34,6 +35,7 @@ const GENDER_COPY: Record<string, string> = {
 };
 
 export default function Home() {
+  const { products, categories, brands } = useStore();
   usePageMeta('SOUQ', 'A curated Kuwait lifestyle store. Twenty-four beauty, fragrance and fashion pieces, chosen with care, with clear prices in KWD.', HERO);
 
   const best = [...products].sort((a, b) => b.popularity - a.popularity).slice(0, 4);

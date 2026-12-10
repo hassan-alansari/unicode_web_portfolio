@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
 import { SlidersHorizontal, X, PackageSearch } from 'lucide-react';
-import { products, categories, brands, GENDERS } from '@/lib/catalog';
+import { GENDERS } from '@/lib/catalog';
 import { unitFils, toFils } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { ProductCard } from '@/components/product-card';
 import { Reveal } from '@/components/reveal';
 import { SearchAutocomplete } from '@/components/search-autocomplete';
+import { useStore } from '@/context/store-context';
 
 const SORTS = [
   { v: 'featured', l: 'Featured' },
@@ -32,6 +33,7 @@ export default function Shop() {
   const [, navigate] = useLocation();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const [panel, setPanel] = useState(false);
+  const { products, categories, brands } = useStore();
 
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
@@ -74,7 +76,7 @@ export default function Shop() {
     if (sort === 'price-asc') list.sort((a, b) => unitFils(a) - unitFils(b));
     if (sort === 'price-desc') list.sort((a, b) => unitFils(b) - unitFils(a));
     return list;
-  }, [q, category, brand, gender, offers, minF, maxF, rangeInvalid, sort]);
+  }, [products, q, category, brand, gender, offers, minF, maxF, rangeInvalid, sort]);
 
   const title = category || brand || (gender ? `For ${gender.toLowerCase()}` : offers ? 'On sale' : q ? `"${q}"` : 'The edit');
   usePageMeta(category || brand || 'Shop', `Browse ${title} at SOUQ. Filter by category, brand, gender and price in KWD.`);

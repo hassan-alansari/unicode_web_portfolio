@@ -1,19 +1,23 @@
 import { Heart } from 'lucide-react';
-import { products } from '@/lib/catalog';
 import { useStore } from '@/context/store-context';
 import { useToast } from '@/hooks/use-toast';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { ProductCard } from '@/components/product-card';
 import { EmptyState } from '@/components/empty-state';
+import { useAuth } from '@/context/auth-context';
 
 export default function Favorites() {
   usePageMeta('Favourites', 'The pieces you saved at SOUQ, kept on this device.');
-  const { favorites, addToCart, toggleFavorite } = useStore();
+  const { favorites, products, addToCart, toggleFavorite, accountDataLoading } = useStore();
+  const { user } = useAuth();
   const { toast } = useToast();
   const items = favorites.map((id) => products.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
 
+  if (user && accountDataLoading) {
+    return <div className="mx-auto max-w-3xl px-5 py-20 text-center text-sm text-muted-foreground" role="status">Loading your saved favourites…</div>;
+  }
   if (!items.length) {
-    return <EmptyState eyebrow="Favourites" title="Nothing saved yet" body="Tap the heart on anything that catches your eye. We'll keep it here, on this device." cta="Start browsing" href="/shop" icon={<Heart className="h-10 w-10" strokeWidth={1.3} />} />;
+    return <EmptyState eyebrow="Favourites" title="Nothing saved yet" body="Tap the heart on anything that catches your eye. Sign in to sync saved pieces across devices." cta="Start browsing" href="/shop" icon={<Heart className="h-10 w-10" strokeWidth={1.3} />} />;
   }
   return (
     <div className="mx-auto max-w-[1400px] px-5 pt-12 md:px-8 md:pt-16">
@@ -24,7 +28,7 @@ export default function Favorites() {
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => { items.forEach((p) => addToCart(p.id)); toast({ title: 'All favourites added to bag', description: `${items.length} pieces` }); }} className="h-11 rounded-full bg-primary px-5 text-sm text-primary-foreground" data-testid="button-add-all">Add all to bag</button>
-          <button type="button" onClick={() => { items.forEach((p) => toggleFavorite(p.id)); toast({ title: 'Favourites cleared' }); }} className="h-11 rounded-full border border-border px-5 text-sm hover:border-destructive hover:text-destructive" data-testid="button-clear-favorites">Clear</button>
+          <button type="button" onClick={() => { void Promise.all(items.map((p) => toggleFavorite(p.id))).then(() => toast({ title: 'Favourites cleared' })).catch((error: unknown) => toast({ title: 'Could not update favourites', description: error instanceof Error ? error.message : 'Please try again.' })); }} className="h-11 rounded-full border border-border px-5 text-sm hover:border-destructive hover:text-destructive" data-testid="button-clear-favorites">Clear</button>
         </div>
       </div>
       <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
