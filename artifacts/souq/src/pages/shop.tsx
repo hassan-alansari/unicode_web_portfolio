@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useSearch } from 'wouter';
-import { SlidersHorizontal, Search, X, PackageSearch } from 'lucide-react';
+import { SlidersHorizontal, X, PackageSearch } from 'lucide-react';
 import { products, categories, brands, GENDERS } from '@/lib/catalog';
 import { unitFils, toFils } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { usePageMeta } from '@/hooks/use-page-meta';
 import { ProductCard } from '@/components/product-card';
 import { Reveal } from '@/components/reveal';
+import { SearchAutocomplete } from '@/components/search-autocomplete';
 
 const SORTS = [
   { v: 'featured', l: 'Featured' },
@@ -85,9 +86,19 @@ export default function Shop() {
     <div className="space-y-8">
       <div>
         <label htmlFor="shop-q" className="text-[11px] uppercase tracking-[0.22em] text-muted-foreground">Search</label>
-        <div className="mt-3 flex items-center gap-2 rounded-full border border-border bg-card px-4 focus-within:border-primary">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <input id="shop-q" type="search" value={q} onChange={(e) => update({ q: e.target.value })} placeholder="Name, brand, note..." className="h-11 flex-1 bg-transparent text-sm outline-none" data-testid="input-search" />
+        <div className="mt-3">
+          <SearchAutocomplete
+            variant="inline"
+            inputId="shop-q"
+            value={q}
+            onChange={(val) => update({ q: val })}
+            placeholder="Name, brand, category..."
+            testIdPrefix="shop-search"
+            onSubmitQuery={(val) => update({ q: val || null })}
+            onSelectCategory={(cat) => update({ category: cat, q: null })}
+            onSelectBrand={(b) => update({ brand: b, q: null })}
+            onSelectProduct={(product) => navigate(`/product/${product.id}`)}
+          />
         </div>
       </div>
       <fieldset>

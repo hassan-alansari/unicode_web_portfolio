@@ -4,6 +4,7 @@ import { Heart, Menu, Search, ShoppingBag, X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/context/store-context';
 import { categories, slugify } from '@/lib/catalog';
+import { SearchAutocomplete } from '@/components/search-autocomplete';
 
 const NAV = [
   { href: '/shop', label: 'Shop all' },
@@ -37,9 +38,8 @@ export function Header() {
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [open]);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    navigate(q.trim() ? `/shop?q=${encodeURIComponent(q.trim())}` : '/shop');
+  const closeSearch = () => {
+    setSearchOpen(false);
     setQ('');
   };
 
@@ -87,20 +87,32 @@ export function Header() {
         </div>
         <div className={cn('grid transition-all duration-500 ease-out', searchOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
           <div className="overflow-hidden">
-            <form onSubmit={submit} className="mx-auto flex max-w-[1400px] items-center gap-3 px-5 pb-5 md:px-8" role="search">
-              <Search className="h-5 w-5 text-muted-foreground" strokeWidth={1.6} />
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                tabIndex={searchOpen ? 0 : -1}
-                ref={(el) => { if (el && searchOpen) el.focus(); }}
-                placeholder="Search oud, serum, sneakers, a brand..."
-                aria-label="Search products"
-                className="h-12 flex-1 bg-transparent font-display text-2xl outline-none placeholder:text-muted-foreground/60 md:text-3xl"
-                data-testid="input-header-search"
-              />
-              <button type="submit" tabIndex={searchOpen ? 0 : -1} className="h-10 rounded-full bg-primary px-5 text-sm text-primary-foreground" data-testid="button-search-submit">Search</button>
-            </form>
+            <SearchAutocomplete
+              variant="header"
+              value={q}
+              onChange={setQ}
+              autoFocus={searchOpen}
+              tabIndex={searchOpen ? 0 : -1}
+              placeholder="Search fragrance, serum, mascara, a brand..."
+              testIdPrefix="header-search"
+              onSubmitQuery={(query) => {
+                navigate(query ? `/shop?q=${encodeURIComponent(query)}` : '/shop');
+                closeSearch();
+              }}
+              onSelectCategory={(cat) => {
+                navigate(`/shop?category=${encodeURIComponent(cat)}`);
+                closeSearch();
+              }}
+              onSelectBrand={(b) => {
+                navigate(`/shop?brand=${encodeURIComponent(b)}`);
+                closeSearch();
+              }}
+              onSelectProduct={(product) => {
+                navigate(`/product/${product.id}`);
+                closeSearch();
+              }}
+              onClose={() => setSearchOpen(false)}
+            />
           </div>
         </div>
       </header>
