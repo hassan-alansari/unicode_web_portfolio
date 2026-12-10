@@ -19,7 +19,7 @@
       "framework": "express",
       "installCommand": "pnpm install --filter @workspace/api-server... --frozen-lockfile",
       "buildCommand": "pnpm run build",
-      "entrypoint": "dist/index.mjs"
+      "entrypoint": "src/index.ts"
     }
   },
   "rewrites": [
