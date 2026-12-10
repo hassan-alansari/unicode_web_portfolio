@@ -168,7 +168,6 @@ function Shell({ children }: { children: ReactNode }) {
         </Link>;
       })}</nav>
       <div className="sidebar-bottom">
-        <div className="coverage-note"><ShieldCheck size={16} /><span>Bounded data coverage<br /><small>Research, not execution</small></span></div>
         <Link href="/settings" className={`nav-link ${location === '/settings' ? 'active' : ''}`}><Settings size={18} /><span>Settings & notices</span></Link>
         <button className="collapse-control" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}><ChevronLeft size={16} /><span>Collapse sidebar</span></button>
       </div>

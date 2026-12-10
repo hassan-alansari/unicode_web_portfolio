@@ -370,17 +370,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .nav-link.active svg { color: hsl(var(--sidebar-primary)); }
 .nav-count { margin-left: auto; color: hsl(var(--sidebar-foreground) / .68); font: 10px var(--app-font-mono); }
 .sidebar-bottom { margin-top: auto; display: grid; gap: 11px; }
-.coverage-note { display: flex; align-items: flex-start; gap: 9px; padding: 12px 10px; border: 1px solid hsl(var(--sidebar-border)); border-radius: 10px; color: hsl(var(--sidebar-primary)); margin: 0 2px 8px; font-size: 10px; line-height: 1.5; }
-.coverage-note span { color: hsl(var(--sidebar-foreground)); font-weight: 600; }
-.coverage-note small { color: hsl(var(--sidebar-foreground) / .5); font-weight: 400; }
 .collapse-control { background: transparent; border: 0; color: hsl(var(--sidebar-foreground) / .54); display: flex; align-items: center; gap: 11px; padding: 11px 12px; text-align: left; font-size: 11px; }
 .collapse-control:hover { color: hsl(var(--sidebar-foreground)); }
 .nav-collapsed .sidebar { width: 74px; min-width: 74px; padding-inline: 10px; }
 .nav-collapsed .brand-lockup { padding: 0 8px; margin-bottom: 42px; }
-.nav-collapsed .brand-copy, .nav-collapsed .nav-section-label, .nav-collapsed .nav-link span, .nav-collapsed .nav-link small, .nav-collapsed .coverage-note span, .nav-collapsed .collapse-control span { display: none; }
+.nav-collapsed .brand-copy, .nav-collapsed .nav-section-label, .nav-collapsed .nav-link span, .nav-collapsed .nav-link small, .nav-collapsed .collapse-control span { display: none; }
 .nav-collapsed .nav-link { justify-content: center; padding: 0; }
 .nav-collapsed .nav-count { position: absolute; transform: translate(13px,-11px); font-size: 8px; }
-.nav-collapsed .coverage-note { justify-content: center; padding: 12px 6px; }
 .nav-collapsed .collapse-control { justify-content: center; }
 .nav-collapsed .collapse-control svg { transform: rotate(180deg); }
 .main-shell { min-width: 0; flex: 1; margin-left: 250px; display: flex; flex-direction: column; transition: margin-left .22s ease; }
@@ -706,8 +702,8 @@ tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
   .sidebar { width: 270px; min-width: 270px; transform: translateX(-100%); box-shadow: 15px 0 40px hsl(218 35% 10% / .18); }
   .sidebar.mobile-open { transform: translateX(0); }
   .nav-collapsed .sidebar { width: 270px; min-width: 270px; }
-  .nav-collapsed .brand-copy, .nav-collapsed .nav-section-label, .nav-collapsed .nav-link span, .nav-collapsed .nav-link small, .nav-collapsed .coverage-note span, .nav-collapsed .collapse-control span { display: initial; }
-  .nav-collapsed .brand-copy { display: flex; }.nav-collapsed .sidebar nav .nav-link { justify-content: flex-start; padding: 0 12px; }.nav-collapsed .coverage-note { justify-content: flex-start; padding: 12px 10px; }
+  .nav-collapsed .brand-copy, .nav-collapsed .nav-section-label, .nav-collapsed .nav-link span, .nav-collapsed .nav-link small, .nav-collapsed .collapse-control span { display: initial; }
+  .nav-collapsed .brand-copy { display: flex; }.nav-collapsed .sidebar nav .nav-link { justify-content: flex-start; padding: 0 12px; }
   .nav-collapsed .collapse-control { justify-content: flex-start; }.nav-collapsed .collapse-control svg { transform: none; }
   .main-shell, .nav-collapsed .main-shell { margin-left: 0; }
   .mobile-scrim { display: block; position: fixed; inset: 0; z-index: 25; border: 0; background: hsl(218 35% 10% / .36); }
