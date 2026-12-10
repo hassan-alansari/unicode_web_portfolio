@@ -37,6 +37,8 @@ node_modules
 /.sass-cache
 /connect.lock
 /coverage
+/artifacts/souq/test-results/
+/artifacts/souq/playwright-report/
 /libpeerconnection.log
 npm-debug.log
 yarn-error.log
