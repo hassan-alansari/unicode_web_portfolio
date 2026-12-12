@@ -16,6 +16,7 @@ import Checkout from '@/pages/checkout';
 import OrderConfirmation from '@/pages/order-confirmation';
 import NotFound from '@/pages/not-found';
 import Account from '@/pages/account';
+import PasswordReset from '@/pages/password-reset';
 
 const queryClient = new QueryClient();
 
@@ -29,6 +30,7 @@ function Router() {
           <Route path="/product/:id" component={ProductPage} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/account" component={Account} />
+          <Route path="/reset-password" component={PasswordReset} />
           <Route path="/cart" component={Cart} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/order-confirmation/:id" component={OrderConfirmation} />

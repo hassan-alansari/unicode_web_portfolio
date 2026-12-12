@@ -7,6 +7,7 @@ import Account from '@/pages/account';
 const mocks = vi.hoisted(() => ({
   signUp: vi.fn(),
   signIn: vi.fn(),
+  resetPasswordForEmail: vi.fn(),
   resend: vi.fn(),
   signOut: vi.fn(),
   user: null as { email: string; user_metadata: { full_name: string } } | null,
@@ -17,6 +18,7 @@ vi.mock('@/lib/supabase', () => ({
     auth: {
       signUp: mocks.signUp,
       signInWithPassword: mocks.signIn,
+      resetPasswordForEmail: mocks.resetPasswordForEmail,
       resend: mocks.resend,
       signOut: mocks.signOut,
     },
@@ -43,6 +45,7 @@ beforeEach(() => {
   mocks.user = null;
   mocks.signUp.mockReset();
   mocks.signIn.mockReset();
+  mocks.resetPasswordForEmail.mockReset();
   mocks.resend.mockReset();
   mocks.signOut.mockReset();
 });
@@ -61,13 +64,20 @@ describe('SOUQ account', () => {
     await user.click(screen.getByTestId('button-mode-signup'));
     await user.type(screen.getByTestId('input-full-name'), 'Bader Al Sabah');
     await user.type(screen.getByTestId('input-account-email'), 'bader@example.com');
-    await user.type(screen.getByTestId('input-account-password'), 'a-strong-password');
+    expect(screen.getByTestId('password-rule-length')).toHaveAttribute('data-valid', 'false');
+    await user.type(screen.getByTestId('input-account-password'), 'Password123!');
+    expect(screen.getByTestId('button-account-submit')).toBeDisabled();
+    await user.type(screen.getByTestId('input-account-confirm-password'), 'Password123!');
+    expect(screen.getByTestId('button-account-submit')).toBeEnabled();
     await user.click(screen.getByTestId('button-account-submit'));
 
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: 'bader@example.com',
-      password: 'a-strong-password',
-      options: { data: { full_name: 'Bader Al Sabah' } },
+      password: 'Password123!',
+      options: {
+        data: { full_name: 'Bader Al Sabah' },
+        emailRedirectTo: `${window.location.origin}/account`,
+      },
     });
     expect(await screen.findByTestId('text-account-status')).toHaveTextContent('Check your inbox and spam folder');
     expect(screen.getByTestId('button-resend-confirmation')).toBeInTheDocument();
@@ -85,8 +95,41 @@ describe('SOUQ account', () => {
     expect(await screen.findByTestId('text-account-error')).toHaveTextContent('waiting for email confirmation');
     await user.click(screen.getByTestId('button-resend-confirmation'));
 
-    expect(mocks.resend).toHaveBeenCalledWith({ type: 'signup', email: 'bader@example.com' });
+    expect(mocks.resend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'bader@example.com',
+      options: { emailRedirectTo: `${window.location.origin}/account` },
+    });
     expect(await screen.findByTestId('text-account-status')).toHaveTextContent('Supabase sent a new link');
+  });
+
+  it('requests password recovery using the deployed reset route', async () => {
+    mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
+    const user = userEvent.setup();
+    mountAccount();
+
+    await user.click(screen.getByTestId('link-forgot-password'));
+    await user.type(screen.getByTestId('input-account-email'), 'bader@example.com');
+    await user.click(screen.getByTestId('button-account-submit'));
+
+    expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith('bader@example.com', {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    expect(await screen.findByTestId('text-account-status')).toHaveTextContent('If an account exists');
+  });
+
+  it('lets the user reveal and hide a password without changing its value', async () => {
+    const user = userEvent.setup();
+    mountAccount();
+
+    const password = screen.getByTestId('input-account-password');
+    await user.type(password, 'current-password');
+    expect(password).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('current-password');
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(password).toHaveAttribute('type', 'password');
   });
 
   it('sends login credentials to Supabase and returns to the requested route', async () => {

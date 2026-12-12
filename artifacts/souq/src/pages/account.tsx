@@ -5,22 +5,33 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ArrowRight, Heart, LogOut, PackageCheck, UserRound } from 'lucide-react';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { PasswordFeedback } from '@/components/auth/password-feedback';
+import { PasswordInput } from '@/components/auth/password-input';
 import { useAuth } from '@/context/auth-context';
 import { useStore } from '@/context/store-context';
 import { supabase } from '@/lib/supabase';
 import { formatKWD } from '@/lib/money';
 import { usePageMeta } from '@/hooks/use-page-meta';
+import { isPasswordValid, passwordsMatch } from '@/lib/password-policy';
 
 const schema = z.object({
   fullName: z.string().trim().max(80, 'Name is too long'),
   email: z.string().trim().email('Enter a valid email'),
-  password: z.string().min(8, 'Use at least 8 characters'),
+  password: z.string().optional(),
+  confirmPassword: z.string().optional(),
 });
 type Fields = z.infer<typeof schema>;
+type AuthMode = 'login' | 'signup' | 'forgot';
 
 function displayName(user: NonNullable<ReturnType<typeof useAuth>['user']>) {
   const fullName = user.user_metadata.full_name;
   return typeof fullName === 'string' && fullName.trim() ? fullName.trim() : user.email?.split('@')[0] ?? 'Shopper';
+}
+
+function getConfirmationRedirect(nextPath: string) {
+  const redirectUrl = new URL('/account', window.location.origin);
+  if (nextPath !== '/account') redirectUrl.searchParams.set('next', nextPath);
+  return redirectUrl.toString();
 }
 
 export default function Account() {
@@ -31,27 +42,73 @@ export default function Account() {
   const params = new URLSearchParams(search);
   const nextPath = params.get('next');
   const safeNextPath = nextPath?.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/account';
-  const isSignup = params.get('mode') === 'signup';
-  const [mode, setMode] = useState<'login' | 'signup'>(isSignup ? 'signup' : 'login');
-  const [status, setStatus] = useState('');
+  const requestedMode = params.get('mode');
+  const initialMode: AuthMode = requestedMode === 'signup' ? 'signup' : requestedMode === 'forgot' ? 'forgot' : 'login';
+  const passwordWasUpdated = params.get('password') === 'updated';
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [status, setStatus] = useState(passwordWasUpdated ? 'Your password was updated. Sign in with your new password.' : '');
   const [errorMessage, setErrorMessage] = useState('');
   const [confirmationPending, setConfirmationPending] = useState(false);
   const [working, setWorking] = useState(false);
-  usePageMeta('Your SOUQ account', 'Sign in to save your SOUQ favourites and demo orders.');
+  usePageMeta(
+    mode === 'forgot' ? 'Reset your password' : 'Your SOUQ account',
+    mode === 'forgot' ? 'Request a secure password reset link for your SOUQ account.' : 'Sign in to save your SOUQ favourites and demo orders.',
+  );
 
   const form = useForm<Fields>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
-    defaultValues: { fullName: '', email: '', password: '' },
+    defaultValues: { fullName: '', email: '', password: '', confirmPassword: '' },
   });
 
   useEffect(() => {
-    if (isSignup) setMode('signup');
-  }, [isSignup]);
+    setMode(initialMode);
+  }, [initialMode]);
+
+  const email = form.watch('email') ?? '';
+  const fullName = form.watch('fullName') ?? '';
+  const password = form.watch('password') ?? '';
+  const confirmPassword = form.watch('confirmPassword') ?? '';
+  const emailIsValid = z.string().email().safeParse(email.trim()).success;
+  const passwordIsValid = isPasswordValid(password);
+  const confirmationMatches = passwordsMatch(password, confirmPassword);
+  const canSubmit =
+    mode === 'signup'
+      ? emailIsValid && passwordIsValid && confirmationMatches
+      : mode === 'forgot'
+        ? emailIsValid
+        : emailIsValid && password.length > 0;
+
+  const changeMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    setStatus('');
+    setErrorMessage('');
+    setConfirmationPending(false);
+    form.clearErrors();
+    if (nextMode !== 'signup') form.setValue('confirmPassword', '');
+  };
 
   const onSubmit = form.handleSubmit(async (values) => {
     if (!supabase) {
       setErrorMessage('Supabase is not configured. Add the project URL and publishable key to Replit Secrets.');
+      return;
+    }
+    const email = values.email.trim();
+    const password = values.password ?? '';
+    if (mode === 'signup' && values.fullName.trim().length < 2) {
+      form.setError('fullName', { message: 'Enter your name' });
+      return;
+    }
+    if (mode === 'signup' && !isPasswordValid(password)) {
+      setErrorMessage('Meet every password requirement before creating your account.');
+      return;
+    }
+    if (mode === 'signup' && !passwordsMatch(password, values.confirmPassword ?? '')) {
+      form.setError('confirmPassword', { message: 'Passwords do not match' });
+      return;
+    }
+    if (mode === 'login' && !password) {
+      form.setError('password', { message: 'Enter your password' });
       return;
     }
     setWorking(true);
@@ -59,15 +116,20 @@ export default function Account() {
     setErrorMessage('');
     setConfirmationPending(false);
     try {
-      if (mode === 'signup') {
-        if (values.fullName.trim().length < 2) {
-          form.setError('fullName', { message: 'Enter your name' });
-          return;
-        }
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: new URL('/reset-password', window.location.origin).toString(),
+        });
+        if (error) throw error;
+        setStatus('If an account exists for this email, Supabase sent a password reset link. Check your inbox and spam folder.');
+      } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
-          email: values.email.trim(),
-          password: values.password,
-          options: { data: { full_name: values.fullName.trim() } },
+          email,
+          password,
+          options: {
+            data: { full_name: values.fullName.trim() },
+            emailRedirectTo: getConfirmationRedirect(safeNextPath),
+          },
         });
         if (error) throw error;
         if (data.session) navigate(safeNextPath);
@@ -77,8 +139,8 @@ export default function Account() {
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email: values.email.trim(),
-          password: values.password,
+          email,
+          password,
         });
         if (error) {
           const isUnconfirmed = error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('email not confirmed');
@@ -112,7 +174,11 @@ export default function Account() {
     setStatus('');
     setErrorMessage('');
     try {
-      const { error } = await supabase.auth.resend({ type: 'signup', email });
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: getConfirmationRedirect(safeNextPath) },
+      });
       if (error) throw error;
       setStatus('If this address has a pending confirmation, Supabase sent a new link. Check your inbox and spam folder before signing in.');
     } catch (error) {
@@ -198,17 +264,36 @@ export default function Account() {
     <div className="mx-auto grid max-w-[1100px] gap-10 px-5 py-12 md:grid-cols-[0.9fr_1.1fr] md:px-8 md:py-20">
       <div className="flex flex-col justify-center">
         <p className="text-[11px] uppercase tracking-[0.24em] text-primary/70">Your SOUQ</p>
-        <h1 className="mt-3 font-display text-6xl leading-[0.95] md:text-8xl">{mode === 'signup' ? 'Join the edit.' : 'Welcome back.'}</h1>
-        <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">Sign in to keep your favourites and demonstration orders synced to your account.</p>
+        <h1 className="mt-3 font-display text-6xl leading-[0.95] md:text-8xl">
+          {mode === 'signup' ? 'Join the edit.' : mode === 'forgot' ? 'A way back.' : 'Welcome back.'}
+        </h1>
+        <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          {mode === 'signup'
+            ? 'Create an account to keep your favourites and demonstration orders synced.'
+            : mode === 'forgot'
+              ? 'Enter your email and we’ll send a secure link to reset your password.'
+              : 'Sign in to keep your favourites and demonstration orders synced to your account.'}
+        </p>
       </div>
       <section className="rounded-[1.75rem] border border-border bg-card p-6 md:p-9">
-        <div className="mb-7 flex gap-2 rounded-full bg-secondary p-1">
-          {(['login', 'signup'] as const).map((option) => (
-            <button key={option} type="button" onClick={() => { setMode(option); setStatus(''); setErrorMessage(''); setConfirmationPending(false); }} className={`h-10 flex-1 rounded-full text-sm ${mode === option ? 'bg-background shadow-sm' : 'text-muted-foreground'}`} data-testid={`button-mode-${option}`}>
-              {option === 'login' ? 'Sign in' : 'Create account'}
-            </button>
-          ))}
-        </div>
+        {mode === 'forgot' ? (
+          <button
+            type="button"
+            onClick={() => changeMode('login')}
+            className="mb-7 text-sm text-primary underline underline-offset-4"
+            data-testid="button-back-to-sign-in"
+          >
+            Back to sign in
+          </button>
+        ) : (
+          <div className="mb-7 flex gap-2 rounded-full bg-secondary p-1">
+            {(['login', 'signup'] as const).map((option) => (
+              <button key={option} type="button" onClick={() => changeMode(option)} className={`h-10 flex-1 rounded-full text-sm transition-colors ${mode === option ? 'bg-background shadow-sm' : 'text-muted-foreground'}`} data-testid={`button-mode-${option}`}>
+                {option === 'login' ? 'Sign in' : 'Create account'}
+              </button>
+            ))}
+          </div>
+        )}
         <Form {...form}>
           <form onSubmit={onSubmit} noValidate className="space-y-5">
             {mode === 'signup' && (
@@ -227,22 +312,69 @@ export default function Account() {
                 <FormMessage className="text-xs" />
               </FormItem>
             )} />
-            <FormField control={form.control} name="password" render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-xs text-muted-foreground">Password</FormLabel>
-                <FormControl><input {...field} type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} className={inputClass} data-testid="input-account-password" /></FormControl>
-                <FormMessage className="text-xs" />
-              </FormItem>
-            )} />
+            {mode !== 'forgot' && (
+              <FormField control={form.control} name="password" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs text-muted-foreground">Password</FormLabel>
+                  <FormControl>
+                    <PasswordInput
+                      {...field}
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      className={inputClass}
+                      data-testid="input-account-password"
+                    />
+                  </FormControl>
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              )} />
+            )}
+            {mode === 'signup' && (
+              <>
+                <FormField control={form.control} name="confirmPassword" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs text-muted-foreground">Confirm password</FormLabel>
+                    <FormControl>
+                      <PasswordInput
+                        {...field}
+                        visibilityLabel="confirm password"
+                        autoComplete="new-password"
+                        className={inputClass}
+                        data-testid="input-account-confirm-password"
+                      />
+                    </FormControl>
+                    <FormMessage className="text-xs" />
+                  </FormItem>
+                )} />
+                <PasswordFeedback password={password} confirmation={confirmPassword} />
+              </>
+            )}
+            {mode === 'forgot' && (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                For privacy, we’ll show the same confirmation whether or not the email is registered.
+              </p>
+            )}
             {errorMessage && <p role="alert" className="text-sm text-destructive" data-testid="text-account-error">{errorMessage}</p>}
             {status && <p role="status" className="text-sm text-primary" data-testid="text-account-status">{status}</p>}
-            {confirmationPending && (
+            {confirmationPending && mode !== 'forgot' && (
               <button type="button" onClick={() => void resendConfirmation()} disabled={working} className="w-full py-2 text-sm font-medium text-primary underline underline-offset-4 disabled:opacity-60" data-testid="button-resend-confirmation">
                 {working ? 'Sending confirmation email…' : 'Resend confirmation email'}
               </button>
             )}
-            <button type="submit" disabled={working} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground disabled:opacity-60" data-testid="button-account-submit">
-              {working ? (mode === 'signup' ? 'Creating account…' : 'Signing in…') : mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight className="h-4 w-4" />
+            {mode === 'login' && (
+              <button
+                type="button"
+                onClick={() => changeMode('forgot')}
+                className="w-full text-right text-sm text-primary underline underline-offset-4"
+                data-testid="link-forgot-password"
+              >
+                Forgot password?
+              </button>
+            )}
+            <button type="submit" disabled={working || !canSubmit} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity disabled:cursor-not-allowed disabled:opacity-60" data-testid="button-account-submit">
+              {working
+                ? mode === 'signup' ? 'Creating account…' : mode === 'forgot' ? 'Sending reset link…' : 'Signing in…'
+                : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Send reset link' : 'Sign in'}
+              <ArrowRight className="h-4 w-4" />
             </button>
           </form>
         </Form>
